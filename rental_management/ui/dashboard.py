@@ -80,7 +80,7 @@ def tight_items(serials):
 def open_tickets():
     return frappe.get_all(
         MAINTENANCE,
-        filters={"workflow_state": ["in", OPEN_STATES], "docstatus": 0},
+        filters={"workflow_state": ["in", OPEN_STATES], "docstatus": 0, "rental_workspace": get_settings().name},
         fields=["name", "serial_no", "item_name", "workflow_state", "unit_condition", "issue_description", "creation"],
         order_by="creation desc",
         limit=8,
@@ -93,7 +93,8 @@ OPEN_STATES = ["Attention Required", "In Repair"]
 @frappe.whitelist()
 def get_badges():
     """The sidebar counts: cheap, so every screen can refresh them after an action."""
-    return {"open_tickets": frappe.db.count(MAINTENANCE, {"workflow_state": ["in", OPEN_STATES], "docstatus": 0})}
+    filters = {"workflow_state": ["in", OPEN_STATES], "docstatus": 0, "rental_workspace": get_settings().name}
+    return {"open_tickets": frappe.db.count(MAINTENANCE, filters)}
 
 
 def bulk_stock():
@@ -135,7 +136,7 @@ def get_dashboard():
         **totals,
         "total": len(serials),
         "needs_attention": sum(item["count"] for item in conditions if item["condition"] != "OK"),
-        "items": frappe.db.count("Item", {"is_rental_item": 1, "disabled": 0}),
+        "items": frappe.db.count("Item", {**get_item_scope(), "disabled": 0}),
     }
     if workspace.mode == "Bulk First":
         # Quantity-first workspaces count pieces, not serial numbers.

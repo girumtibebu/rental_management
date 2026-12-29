@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.model.workflow import apply_workflow, get_transitions
 
+from rental_management.rental.stock import check_in_workspace, get_settings
 from rental_management.ui.common import MAINTENANCE
 from rental_management.ui.units import history, load_unit, open_ticket, resolve
 
@@ -36,7 +37,7 @@ def board():
         limit = RECENT_COMPLETE if state == "Complete" else 200
         columns[state] = frappe.get_list(
             MAINTENANCE,
-            filters={"workflow_state": state, "docstatus": ["<", 2]},
+            filters={"workflow_state": state, "docstatus": ["<", 2], "rental_workspace": get_settings().name},
             fields=TICKET_FIELDS,
             order_by="modified desc",
             limit_page_length=limit,
@@ -54,6 +55,7 @@ def create_ticket(code, unit_condition, issue_description=None):
     name = resolve(code)
     if not name:
         frappe.throw(_("No unit with serial {0}").format((code or "").strip()))
+    check_in_workspace(frappe.db.get_value("Serial No", name, "warehouse"), name)
     if unit_condition not in OPEN_CONDITIONS:
         frappe.throw(_("Choose Damaged or Need Cleaning"))
     existing = open_ticket(name)
@@ -63,6 +65,7 @@ def create_ticket(code, unit_condition, issue_description=None):
         {
             "doctype": MAINTENANCE,
             "serial_no": name,
+            "rental_workspace": get_settings().name,
             "unit_condition": unit_condition,
             "issue_description": issue_description,
         }
@@ -71,9 +74,17 @@ def create_ticket(code, unit_condition, issue_description=None):
     return doc.name
 
 
+def get_workspace_ticket(name):
+    """The ticket, if it belongs to the workspace in use."""
+    doc = frappe.get_doc(MAINTENANCE, name)
+    if doc.rental_workspace != get_settings().name:
+        frappe.throw(_("{0} belongs to rental workspace {1}").format(name, doc.rental_workspace), frappe.PermissionError)
+    return doc
+
+
 @frappe.whitelist()
 def get_ticket(name):
-    doc = frappe.get_doc(MAINTENANCE, name)
+    doc = get_workspace_ticket(name)
     doc.check_permission("read")
     return {
         "ticket": {field: doc.get(field) for field in TICKET_FIELDS},
@@ -86,7 +97,7 @@ def get_ticket(name):
 
 @frappe.whitelist()
 def start_repair(name):
-    doc = frappe.get_doc(MAINTENANCE, name)
+    doc = get_workspace_ticket(name)
     if doc.workflow_state != "Attention Required":
         frappe.throw(_("Only tickets that need attention can be sent to repair"))
     apply_workflow(doc, "Send To Maintenance")
@@ -95,7 +106,7 @@ def start_repair(name):
 
 @frappe.whitelist()
 def complete(name, final_condition="OK", maintenance_result=None, maintained_by=None):
-    doc = frappe.get_doc(MAINTENANCE, name)
+    doc = get_workspace_ticket(name)
     if doc.workflow_state != "In Repair":
         frappe.throw(_("Start the repair before completing it"))
     if final_condition not in FINAL_CONDITIONS:

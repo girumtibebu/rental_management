@@ -5,7 +5,7 @@ from frappe import _
 from frappe.utils import flt
 
 from rental_management.rental.item import get_box_contents
-from rental_management.rental.stock import NOT_IN_STOCK, get_place, get_status, post_movement
+from rental_management.rental.stock import NOT_IN_STOCK, check_in_workspace, get_place, get_settings, get_status, post_movement
 from rental_management.ui.common import STOCK_ENTRY, count_rows, describe_units, like, paging
 from rental_management.ui.units import UNIT_FIELDS, load_unit, load_units, resolve
 
@@ -64,6 +64,7 @@ def check_scan(code, transaction_type):
         return {"ok": False, "problem": _("No unit with serial {0}").format((code or "").strip()), "unit": None}
     frappe.has_permission("Serial No", "read", doc=name, throw=True)
     unit = load_unit(name)
+    check_in_workspace(unit["warehouse"], name)
     problem = scan_problem(transaction_type, unit)
     contents = get_box_contents(name) if unit["kind"] == "Box" else []
     return {"ok": problem is None, "problem": problem, "unit": {**unit, "contents": len(contents)}}
@@ -77,6 +78,7 @@ def checked_serials(transaction_type, codes):
         unit = units.get((code or "").strip().lower())
         if not unit:
             frappe.throw(_("No unit with serial {0}").format(code))
+        check_in_workspace(unit["warehouse"], code)
         problem = scan_problem(transaction_type, unit)
         if problem:
             frappe.throw(_("{0}: {1}").format(code, problem))
@@ -142,7 +144,7 @@ def linked_request(name, transaction_type):
 
 
 def movement_filters(transaction_type):
-    filters = [["docstatus", "=", 1], ["rental_movement_type", "is", "set"]]
+    filters = [["docstatus", "=", 1], ["rental_movement_type", "is", "set"], ["rental_workspace", "=", get_settings().name]]
     if transaction_type:
         filters.append(["rental_movement_type", "=", transaction_type])
     return filters
@@ -265,6 +267,8 @@ def get_movement(name):
     doc.check_permission("read")
     if not doc.rental_movement_type:
         frappe.throw(_("{0} is not a rental movement").format(name))
+    if doc.rental_workspace != get_settings().name:
+        frappe.throw(_("{0} belongs to rental workspace {1}").format(name, doc.rental_workspace), frappe.PermissionError)
     header = frappe._dict({field.split(" as ")[-1]: doc.get(field.split(" as ")[0]) for field in MOVEMENT_FIELDS})
     serials = moved_serials(name)
     units = describe_units(frappe.get_all("Serial No", filters={"name": ["in", list(serials) or ["-"]]}, fields=UNIT_FIELDS, order_by="name asc"))

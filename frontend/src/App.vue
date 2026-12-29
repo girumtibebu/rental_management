@@ -3,7 +3,6 @@
     <span v-if="loadError" class="text-ink-red-6">{{ loadError }}</span>
     <span v-else>Loading…</span>
   </div>
-  <WorkspacePicker v-else-if="needsChoice" :workspaces="workspaces" @choose="choose" />
   <AppShell v-else :key="current">
     <RouterView :key="route.path" />
   </AppShell>
@@ -15,9 +14,8 @@ import { provide, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ToastProvider } from 'frappe-ui'
 import AppShell from './components/AppShell.vue'
-import WorkspacePicker from './components/WorkspacePicker.vue'
 import { api, readError } from './api'
-import { chooseWorkspace, current, loaded, loadWorkspaces, needsChoice, workspaces } from './workspace'
+import { chooseWorkspace, current, loaded, loadWorkspaces } from './workspace'
 
 const route = useRoute()
 const router = useRouter()

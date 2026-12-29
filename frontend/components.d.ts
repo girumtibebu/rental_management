@@ -25,6 +25,5 @@ declare module 'vue' {
     ScanBox: typeof import('./src/components/ScanBox.vue')['default']
     SettingsDialog: typeof import('./src/components/SettingsDialog.vue')['default']
     StatusBadge: typeof import('./src/components/StatusBadge.vue')['default']
-    WorkspacePicker: typeof import('./src/components/WorkspacePicker.vue')['default']
   }
 }

@@ -92,6 +92,20 @@ def get_item_scope(workspace=None):
     return {"is_rental_item": 1}
 
 
+def get_workspace_warehouses():
+    """Every warehouse this workspace owns: the four status warehouses and its main store."""
+    settings = get_settings()
+    return [w for w in (*(settings.get(f) for f in WAREHOUSE_FIELDS.values()), settings.get("main_store_warehouse")) if w]
+
+
+def check_in_workspace(warehouse, label):
+    """Refuse a record held in another workspace's warehouse. Stock that is in no warehouse (sold, written off) is open to all."""
+    if warehouse and warehouse not in get_workspace_warehouses():
+        frappe.throw(
+            _("{0} is not in rental workspace {1}").format(label, get_settings().name), frappe.PermissionError
+        )
+
+
 def get_status(warehouse):
     return get_warehouse_statuses().get(warehouse) or NOT_IN_STOCK
 
@@ -243,6 +257,7 @@ def post_movement(
             "stock_entry_type": purpose,
             "purpose": purpose,
             "rental_movement_type": movement_type,
+            "rental_workspace": get_settings().name,
             "rental_venue": venue,
             "rental_issued_to": issued_to,
             "rental_received_by": received_by,

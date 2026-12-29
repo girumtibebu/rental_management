@@ -3,7 +3,7 @@
 import frappe
 from frappe import _
 
-from rental_management.ui.common import like, paging
+from rental_management.ui.common import count_rows, like, paging
 
 REQUEST = "Item Request"
 FIELDS = ["name", "title", "status", "needs_review", "version", "reference_doctype", "reference_name", "customer", "location", "start_date", "end_date", "modified"]
@@ -24,7 +24,7 @@ def list_requests(status=None, search=None, page=1, page_length=25):
 	rows = frappe.get_list(
 		REQUEST, filters=filters, or_filters=or_filters, fields=FIELDS, order_by="start_date asc, modified desc", limit_start=start, limit_page_length=length
 	)
-	total = len(frappe.get_list(REQUEST, filters=filters, or_filters=or_filters, pluck="name", limit_page_length=0))
+	total = count_rows(REQUEST, filters, or_filters)
 	counts = line_counts([r.name for r in rows])
 	for row in rows:
 		row.update(counts.get(row.name, {"sections": 0, "lines": 0, "changed": 0}))

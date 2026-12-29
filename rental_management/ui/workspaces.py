@@ -5,27 +5,45 @@ from frappe import _
 
 from rental_management.rental.stock import WORKSPACE
 
-# These roles can open every workspace, so managers can switch between companies.
-MANAGER_ROLES = {"System Manager", "Stock Manager"}
+# System Managers may open a workspace whose user list leaves them out, but never one of a company they can't see.
+LIST_BYPASS_ROLES = {"System Manager"}
 FIELDS = ["name", "company", "mode", "hold_days", "is_default", "item_group", "cost_center"]
 
 
-def allowed_workspaces(user=None):
-    """Enabled workspaces this user may work in, default first.
+def allowed_companies(user):
+    """Companies the user may see: their Company User Permissions, or every company when they have none.
 
-    A workspace with no users listed is open to every rental user; one with
-    users listed is open to those users only. Managers see them all.
+    The same rule as ERPNext lists and the company switcher, so one User Permission limits Desk and the rental app.
+    """
+    from frappe.permissions import get_user_permissions
+
+    permitted = get_user_permissions(user).get("Company")
+    return {row.get("doc") for row in permitted} if permitted else None
+
+
+def allowed_workspaces(user=None):
+    """Enabled workspaces this user may work in, their default company's first.
+
+    A user opens a workspace when they may see its company. A workspace that lists
+    users narrows that further to those users.
     """
     user = user or frappe.session.user
     rows = frappe.get_all(WORKSPACE, filters={"enabled": 1}, fields=FIELDS, order_by="is_default desc, name asc")
-    if user == "Administrator" or MANAGER_ROLES & set(frappe.get_roles(user)):
-        return rows
-    members = {}
-    for link in frappe.get_all(
-        "Rental Workspace User", filters={"parenttype": WORKSPACE}, fields=["parent", "user"]
-    ):
-        members.setdefault(link.parent, set()).add(link.user)
-    return [row for row in rows if row.name not in members or user in members[row.name]]
+    if user != "Administrator":
+        companies = allowed_companies(user)
+        skip_lists = bool(LIST_BYPASS_ROLES & set(frappe.get_roles(user)))
+        members = {}
+        for link in frappe.get_all("Rental Workspace User", filters={"parenttype": WORKSPACE}, fields=["parent", "user"]):
+            members.setdefault(link.parent, set()).add(link.user)
+        rows = [
+            row
+            for row in rows
+            if (companies is None or row.company in companies)
+            and (skip_lists or row.name not in members or user in members[row.name])
+        ]
+    # The company the user works in (the company switcher sets it) comes first, so they land there.
+    default_company = frappe.defaults.get_user_default("Company", user)
+    return sorted(rows, key=lambda row: row.company != default_company)
 
 
 def resolve_workspace(name=None, user=None):
@@ -44,7 +62,7 @@ def resolve_workspace(name=None, user=None):
 def list_workspaces():
     """The workspaces this user can switch between, default first, and whether they may edit them."""
     can_manage = bool(frappe.has_permission(WORKSPACE, "write"))
-    return [{**row, "can_manage": can_manage} for row in allowed_workspaces()]
+    return [frappe._dict(row, can_manage=can_manage) for row in allowed_workspaces()]
 
 
 # What the in-app Settings dialog may change. Company is fixed once stock has moved, so it stays in Desk.

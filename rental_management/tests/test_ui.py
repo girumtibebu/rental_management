@@ -60,6 +60,38 @@ class TestRentalUI(IntegrationTestCase):
             workspaces.resolve_workspace(default, user)
         self.assertIn(default, [row.name for row in workspaces.allowed_workspaces("Administrator")])
 
+    def test_company_permission_limits_workspaces(self):
+        default = get_settings()
+        user = "rental.company-limit@example.com"
+        if not frappe.db.exists("User", user):
+            frappe.get_doc(
+                {"doctype": "User", "email": user, "first_name": "Limited", "send_welcome_email": 0, "roles": [{"role": "Stock Manager"}]}
+            ).insert(ignore_permissions=True)
+        self.assertIn(default.name, [row.name for row in workspaces.allowed_workspaces(user)])  # no Company permission: all
+        other = frappe.get_all("Company", filters={"name": ["!=", default.company]}, pluck="name", limit=1)
+        if not other:
+            self.skipTest("needs a second company")
+        frappe.get_doc({"doctype": "User Permission", "user": user, "allow": "Company", "for_value": other[0]}).insert(ignore_permissions=True)
+        frappe.clear_cache(user=user)
+        self.assertNotIn(default.name, [row.name for row in workspaces.allowed_workspaces(user)])  # Stock Manager no longer sees all
+        with self.assertRaises(frappe.PermissionError):
+            workspaces.resolve_workspace(default.name, user)
+
+    def test_lists_and_scans_stay_in_their_workspace(self):
+        from rental_management.rental.setup.workspace import create_workspace
+
+        _item, serials = self.make_units(2)
+        moved = movements.create_movement("CHECK_OUT", units=serials[:1], to_location="Expo")
+        self.assertEqual(frappe.db.get_value("Stock Entry", moved, "rental_workspace"), get_settings().name)
+        extra = create_workspace(f"UI Iso {self.tag}", get_settings().company, mode="Serial First")
+        frappe.flags.rental_workspace = extra
+        self.addCleanup(frappe.flags.pop, "rental_workspace", None)
+        self.assertFalse({row["name"] for row in units.list_units(page_length=200)["rows"]} & set(serials))
+        self.assertNotIn(moved, [row["name"] for row in movements.list_movements(page_length=200)["rows"]])
+        for call in (lambda: movements.check_scan(serials[1], "CHECK_OUT"), lambda: movements.get_movement(moved), lambda: units.get_unit(serials[1])):
+            with self.assertRaises(frappe.PermissionError):
+                call()
+
     # ------------------------------------------------------------ catalog
     def test_item_code_and_serials_follow_the_model(self):
         item_code, serials = self.make_units(2)

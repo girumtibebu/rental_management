@@ -149,6 +149,15 @@ def get_custom_fields():
             "description": "Set by the Rental app. The warehouse a serial is in is its rental status.",
         },
         {
+            "fieldname": "rental_workspace",
+            "search_index": 1,
+            "fieldtype": "Link",
+            "label": "Rental Workspace",
+            "options": "Rental Workspace",
+            "insert_after": "rental_movement_type",
+            "read_only": 1,
+        },
+        {
             "fieldname": "rental_venue",
             "fieldtype": "Data",
             "label": "Venue",

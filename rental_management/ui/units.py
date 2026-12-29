@@ -5,7 +5,16 @@ from frappe import _
 from frappe.utils import get_datetime
 
 from rental_management.rental.item import get_box_contents
-from rental_management.rental.stock import NOT_IN_STOCK, get_place, get_status, get_venues, get_warehouse
+from rental_management.rental.stock import (
+    NOT_IN_STOCK,
+    check_in_workspace,
+    get_item_scope,
+    get_place,
+    get_status,
+    get_venues,
+    get_warehouse,
+    get_workspace_warehouses,
+)
 from rental_management.ui.common import MAINTENANCE, STOCK_ENTRY, count_rows, describe_units, item_index, like, paging
 
 UNIT_FIELDS = [
@@ -29,7 +38,7 @@ STORAGE_FIELDS = ("rental_zone", "rental_aisle", "rental_section", "rental_level
 
 
 def get_rental_items(item_code=None, category=None, kind=None):
-    filters = {"is_rental_item": 1, "rental_tracking": ["in", ["Unit", "Box"]]}
+    filters = {**get_item_scope(), "is_rental_item": 1, "rental_tracking": ["in", ["Unit", "Box"]]}
     for field, value in (("name", item_code), ("item_group", category), ("rental_tracking", kind)):
         if value:
             filters[field] = value
@@ -42,6 +51,8 @@ def build_filters(status, condition, item_code, category, kind, boxed):
         filters.append(["warehouse", "is", "not set"])
     elif status:
         filters.append(["warehouse", "=", get_warehouse(status)])
+    else:
+        filters.append(["warehouse", "in", get_workspace_warehouses()])
     if condition:
         filters.append(["rental_condition", "=", condition])
     if boxed == "boxed":
@@ -121,7 +132,9 @@ def find_unit(code):
     if not name:
         return None
     frappe.has_permission("Serial No", "read", doc=name, throw=True)
-    return load_unit(name)
+    unit = load_unit(name)
+    check_in_workspace(unit["warehouse"], name)
+    return unit
 
 
 def movement_events(name):
@@ -205,6 +218,7 @@ def open_ticket(name):
 def get_unit(name):
     doc = frappe.get_doc("Serial No", name)
     doc.check_permission("read")
+    check_in_workspace(doc.warehouse, name)
     unit = load_unit(name)
     item = item_index([doc.item_code]).get(doc.item_code) or {}
     contents = get_box_contents(name) if unit["kind"] == "Box" else []
@@ -228,6 +242,7 @@ def update_storage(name, rental_zone=None, rental_aisle=None, rental_section=Non
     """Set where a stocked unit lives in the warehouse."""
     doc = frappe.get_doc("Serial No", name)
     doc.check_permission("write")
+    check_in_workspace(doc.warehouse, name)
     if get_status(doc.warehouse) != "Warehouse":
         frappe.throw(_("Only units in the warehouse can be given a storage address"))
     values = (rental_zone, rental_aisle, rental_section, rental_level, rental_position)
