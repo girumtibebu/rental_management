@@ -9,6 +9,7 @@
     <template #actions>
       <template v-if="move">
         <StatusBadge :value="move.transaction_type" kind="type" size="md" />
+        <Button v-if="move.transaction_type === 'CHECK_IN' && data?.units?.length" label="Report damage" icon-left="lucide-triangle-alert" @click="damageOpen = true" />
       </template>
     </template>
 
@@ -63,6 +64,7 @@
         </table>
       </section>
     </template>
+    <DamageReportDialog v-if="data" v-model="damageOpen" :candidates="data.units" :source-movement="move.name" :default-venue="move.rental_venue" />
   </PageFrame>
 </template>
 
@@ -70,6 +72,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Button } from 'frappe-ui'
+import DamageReportDialog from '../components/DamageReportDialog.vue'
 import Icon from '../components/Icon.vue'
 import PageFrame from '../components/PageFrame.vue'
 import StatusBadge from '../components/StatusBadge.vue'
@@ -80,6 +83,7 @@ const route = useRoute()
 const router = useRouter()
 const data = ref(null)
 const failure = ref('')
+const damageOpen = ref(false)
 const move = computed(() => data.value?.movement)
 
 onMounted(async () => {

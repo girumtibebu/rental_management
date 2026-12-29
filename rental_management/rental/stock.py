@@ -29,7 +29,13 @@ TARGET_STATUS = {
     "DISPOSE": None,
 }
 MOVEMENT_TYPES = tuple(TARGET_STATUS)
-BULK_SOURCE_STATUS = {"CHECK_OUT": "Warehouse", "CHECK_IN": "At Event", "DISPOSE": "Warehouse"}
+BULK_SOURCE_STATUS = {
+    "CHECK_OUT": "Warehouse",
+    "CHECK_IN": "At Event",
+    "DISPOSE": "Warehouse",
+    "MAINTENANCE_OUT": "Warehouse",
+    "MAINTENANCE_IN": "In Maintenance",
+}
 
 PLACE_LABELS = {"Warehouse": "Warehouse", "At Event": "At event", "In Maintenance": "Repair Shop", "Missing": "Missing"}
 

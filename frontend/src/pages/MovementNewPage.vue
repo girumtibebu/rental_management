@@ -91,6 +91,7 @@
             <span>Hardware USB/Bluetooth scanners supported.</span>
             <span class="font-medium text-ink-gray-7">{{ validCodes.length }} valid item{{ validCodes.length === 1 ? '' : 's' }}</span>
           </div>
+          <UnitPicker class="mt-3" :transaction-type="type" :exclude="validCodes" @add="addPicked" />
         </div>
 
         <!-- Scanned Items List -->
@@ -267,6 +268,7 @@ import LinkPicker from '../components/LinkPicker.vue'
 import MobileScannerModal from '../components/MobileScannerModal.vue'
 import PageFrame from '../components/PageFrame.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import UnitPicker from '../components/UnitPicker.vue'
 import { api, readError } from '../api'
 import { MOVEMENT_TYPES, SCAN_TYPES } from '../theme'
 import { bulkFirst, currentWorkspace } from '../workspace'
@@ -332,7 +334,7 @@ const mobileTab = ref('scan')
 const cameraOpen = ref(false)
 
 const goesOut = computed(() => ['CHECK_OUT', 'MAINTENANCE_OUT', 'LOST'].includes(type.value) && type.value !== 'LOST')
-const canBulk = computed(() => ['CHECK_OUT', 'CHECK_IN'].includes(type.value))
+const canBulk = computed(() => ['CHECK_OUT', 'CHECK_IN', 'MAINTENANCE_IN'].includes(type.value))
 const qtyFirst = computed(() => bulkFirst.value && canBulk.value)
 const validCodes = computed(() => items.value.filter((item) => item.ok).map((item) => item.unit.serial_no))
 const blocked = computed(() => items.value.filter((item) => !item.ok).length)
@@ -387,6 +389,10 @@ async function scan() {
   if (!value) return
   code.value = ''
   await addUnitByCode(value)
+}
+
+async function addPicked(serials) {
+  for (const serial of serials) await addUnitByCode(serial)
 }
 
 function handleCameraScan(unit) {

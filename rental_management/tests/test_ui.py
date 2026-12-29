@@ -92,6 +92,34 @@ class TestRentalUI(IntegrationTestCase):
             with self.assertRaises(frappe.PermissionError):
                 call()
 
+    def test_unit_picker_offers_only_movable_units(self):
+        item_code, serials = self.make_units(3)
+        movements.create_movement("CHECK_OUT", units=serials[:1], to_location="Expo")
+        picked = [row.name for row in movements.eligible_units("CHECK_OUT", item_code=item_code)]
+        self.assertEqual(picked, serials[1:])
+        self.assertEqual([row.name for row in movements.eligible_units("CHECK_IN", item_code=item_code)], serials[:1])
+        self.assertEqual(len(movements.eligible_units("CHECK_OUT", item_code=item_code, count=1)), 1)
+        self.assertIn(item_code, [row["value"] for row in movements.eligible_items("CHECK_OUT")])
+
+    def test_damage_report_opens_a_ticket_per_unit(self):
+        from rental_management.ui import damage
+
+        _item, serials = self.make_units(3)
+        out = movements.create_movement("CHECK_OUT", units=serials, to_location="Gala")
+        back = movements.create_movement("CHECK_IN", units=serials)
+        name = damage.create_report(
+            [{"serial_no": serials[0], "condition": "Damaged", "description": "Cracked"}, {"serial_no": serials[1], "condition": "Need Cleaning"}],
+            source_movement=back,
+        )
+        report = damage.get_report(name)
+        tickets = [row["maintenance"] for row in report["items"]]
+        self.assertTrue(all(tickets))
+        self.assertEqual(units.find_unit(serials[0])["condition"], "Damaged")
+        self.assertEqual(frappe.db.get_value("Rental Item Maintenance", tickets[0], "rental_workspace"), get_settings().name)
+        self.assertTrue(out)
+        with self.assertRaises(frappe.ValidationError):
+            damage.create_report([{"serial_no": serials[2]}, {"serial_no": serials[2]}])
+
     # ------------------------------------------------------------ catalog
     def test_item_code_and_serials_follow_the_model(self):
         item_code, serials = self.make_units(2)

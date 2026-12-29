@@ -29,6 +29,8 @@ const props = defineProps({
   filters: Object,
   // offer "+ Create …" when nothing matches the typed name exactly
   creatable: Boolean,
+  // (txt) => [{ value, description }] in place of the doctype search, for lists the server works out
+  search: Function,
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -74,7 +76,8 @@ async function fetch(txt) {
   const mine = ++ticket
   loading.value = true
   // The input shows the committed value; searching for it would hide every other option.
-  const result = (await api.searchLink(props.doctype, txt === props.modelValue ? '' : txt, props.filters).catch(() => [])) || []
+  const text = txt === props.modelValue ? '' : txt
+  const result = (await (props.search ? props.search(text) : api.searchLink(props.doctype, text, props.filters)).catch(() => [])) || []
   if (mine !== ticket) return
   found.value = result
   loading.value = false

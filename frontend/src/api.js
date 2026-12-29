@@ -28,6 +28,8 @@ export const api = {
   createMovement: (values) =>
     call(P + 'movements.create_movement', { ...values, units: json(values.units), bulk: json(values.bulk) }),
   listMovements: (params) => call(P + 'movements.list_movements', params),
+  eligibleItems: (transactionType, txt) => call(P + 'movements.eligible_items', { transaction_type: transactionType, txt }),
+  eligibleUnits: (transactionType, params) => call(P + 'movements.eligible_units', { transaction_type: transactionType, ...params }),
   getMovement: (name) => call(P + 'movements.get_movement', { name }),
 
   listRequests: (params) => call(P + 'requests.list_requests', params),
@@ -36,6 +38,10 @@ export const api = {
   answerList: (name, section, status, reason) => call(P + 'requests.answer', { name, section, status, reason }),
   acceptAll: (name) => call(P + 'requests.accept_all', { name }),
   requestsForMovement: (transactionType) => call(P + 'requests.requests_for_movement', { transaction_type: transactionType }),
+
+  createDamageReport: (values) => call(P + 'damage.create_report', { ...values, items: json(values.items) }),
+  listDamageReports: (params) => call(P + 'damage.list_reports', params),
+  getDamageReport: (name) => call(P + 'damage.get_report', { name }),
 
   board: () => call(P + 'maintenance.board'),
   createTicket: (values) => call(P + 'maintenance.create_ticket', values),

@@ -2,15 +2,23 @@
 
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import cint, flt
 
 from rental_management.rental.item import get_box_contents
-from rental_management.rental.stock import NOT_IN_STOCK, check_in_workspace, get_place, get_settings, get_status, post_movement
+from rental_management.rental.stock import (
+    NOT_IN_STOCK,
+    check_in_workspace,
+    get_place,
+    get_settings,
+    get_status,
+    get_warehouse,
+    post_movement,
+)
 from rental_management.ui.common import STOCK_ENTRY, count_rows, describe_units, like, paging
 from rental_management.ui.units import UNIT_FIELDS, load_unit, load_units, resolve
 
 UNIT_TYPES = ("CHECK_OUT", "CHECK_IN", "MAINTENANCE_OUT", "MAINTENANCE_IN", "LOST")
-BULK_TYPES = ("CHECK_OUT", "CHECK_IN")
+BULK_TYPES = ("CHECK_OUT", "CHECK_IN", "MAINTENANCE_IN")  # counted stock goes to repair through a damage report
 REPAIR_SHOP = "Repair Shop"
 
 
@@ -70,6 +78,59 @@ def check_scan(code, transaction_type):
     return {"ok": problem is None, "problem": problem, "unit": {**unit, "contents": len(contents)}}
 
 
+# Where a unit must be for each movement: the warehouse side of status_problem.
+SOURCE_STATUSES = {
+    "CHECK_OUT": ("Warehouse",),
+    "CHECK_IN": ("At Event", "In Maintenance", "Missing"),
+    "MAINTENANCE_OUT": ("Warehouse", "At Event", "Missing"),
+    "MAINTENANCE_IN": ("In Maintenance",),
+    "LOST": ("Warehouse", "At Event", "In Maintenance"),
+}
+PICK_LIMIT = 50
+
+
+def eligible_filters(transaction_type, item_code=None):
+    if transaction_type not in SOURCE_STATUSES:
+        frappe.throw(_("{0} movements do not use units").format(transaction_type))
+    filters = {
+        "warehouse": ["in", [get_warehouse(status) for status in SOURCE_STATUSES[transaction_type]]],
+        "parent_box": ["is", "not set"],
+    }
+    if transaction_type == "CHECK_OUT":
+        filters["rental_condition"] = "OK"
+    if item_code:
+        filters["item_code"] = item_code
+    return filters
+
+
+@frappe.whitelist()
+def eligible_items(transaction_type, txt=None):
+    """Items with units that can take part in this movement, with how many: the item picker beside the scan box."""
+    filters = eligible_filters(transaction_type)
+    if txt:
+        filters["item_name"] = ["like", like(txt)]
+    rows = frappe.get_list(
+        "Serial No",
+        filters=filters,
+        fields=["item_code", "item_name", {"COUNT": "name", "as": "units"}],
+        group_by="item_code, item_name",
+        order_by="item_name asc",
+        limit_page_length=PICK_LIMIT,
+    )
+    return [{"value": row.item_code, "label": row.item_name or row.item_code, "units": row.units} for row in rows]
+
+
+@frappe.whitelist()
+def eligible_units(transaction_type, item_code=None, txt=None, count=None):
+    """Units that can take part in this movement, oldest first. `count` picks that many of one item."""
+    filters = eligible_filters(transaction_type, item_code)
+    or_filters = [["name", "like", like(txt)], ["item_name", "like", like(txt)]] if txt else None
+    limit = min(cint(count) or PICK_LIMIT, 200)
+    return frappe.get_list(
+        "Serial No", filters=filters, or_filters=or_filters, fields=["name", "item_name"], order_by="name asc", limit_page_length=limit
+    )
+
+
 def checked_serials(transaction_type, codes):
     """Resolve and re-check every scanned code; boxes bring their contents along."""
     units = load_units(codes)
@@ -107,7 +168,7 @@ def create_movement(transaction_type, units=None, bulk=None, to_location=None, i
     codes = frappe.parse_json(units) or []
     bulk = frappe.parse_json(bulk) or []
     if bulk and transaction_type not in BULK_TYPES:
-        frappe.throw(_("Bulk items can only be checked out or in"))
+        frappe.throw(_("Bulk items can only be checked out, checked in or returned from repair"))
     if not codes and not bulk:
         frappe.throw(_("Add at least one unit or bulk item"))
     venue = get_venue(transaction_type, to_location)
