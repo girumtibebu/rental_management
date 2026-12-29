@@ -80,11 +80,20 @@ def tight_items(serials):
 def open_tickets():
     return frappe.get_all(
         MAINTENANCE,
-        filters={"workflow_state": ["in", ["Attention Required", "In Repair"]], "docstatus": 0},
+        filters={"workflow_state": ["in", OPEN_STATES], "docstatus": 0},
         fields=["name", "serial_no", "item_name", "workflow_state", "unit_condition", "issue_description", "creation"],
         order_by="creation desc",
         limit=8,
     )
+
+
+OPEN_STATES = ["Attention Required", "In Repair"]
+
+
+@frappe.whitelist()
+def get_badges():
+    """The sidebar counts: cheap, so every screen can refresh them after an action."""
+    return {"open_tickets": frappe.db.count(MAINTENANCE, {"workflow_state": ["in", OPEN_STATES], "docstatus": 0})}
 
 
 def bulk_stock():

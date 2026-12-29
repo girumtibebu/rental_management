@@ -6,8 +6,8 @@ from frappe.utils import flt
 
 from rental_management.rental.item import get_box_contents
 from rental_management.rental.stock import NOT_IN_STOCK, get_place, get_status, post_movement
-from rental_management.ui.common import STOCK_ENTRY, describe_units, like, paging
-from rental_management.ui.units import UNIT_FIELDS, load_unit, resolve
+from rental_management.ui.common import STOCK_ENTRY, count_rows, describe_units, like, paging
+from rental_management.ui.units import UNIT_FIELDS, load_unit, load_units, resolve
 
 UNIT_TYPES = ("CHECK_OUT", "CHECK_IN", "MAINTENANCE_OUT", "MAINTENANCE_IN", "LOST")
 BULK_TYPES = ("CHECK_OUT", "CHECK_IN")
@@ -71,15 +71,16 @@ def check_scan(code, transaction_type):
 
 def checked_serials(transaction_type, codes):
     """Resolve and re-check every scanned code; boxes bring their contents along."""
+    units = load_units(codes)
     names = []
     for code in codes:
-        name = resolve(code)
-        if not name:
+        unit = units.get((code or "").strip().lower())
+        if not unit:
             frappe.throw(_("No unit with serial {0}").format(code))
-        problem = scan_problem(transaction_type, load_unit(name))
+        problem = scan_problem(transaction_type, unit)
         if problem:
             frappe.throw(_("{0}: {1}").format(code, problem))
-        names.append(name)
+        names.append(unit["name"])
     if len(set(names)) != len(names):
         frappe.throw(_("A unit appears more than once"))
     return names + [child for name in names for child in get_box_contents(name)]
@@ -222,7 +223,7 @@ def list_movements(search=None, transaction_type=None, page=1, page_length=25):
         limit_start=start,
         limit_page_length=length,
     )
-    total = len(frappe.get_list(STOCK_ENTRY, filters=filters, or_filters=or_filters, pluck="name", limit_page_length=0))
+    total = count_rows(STOCK_ENTRY, filters, or_filters)
     summaries = row_summaries([row.name for row in rows])
     return {"rows": [describe_movement(row, summaries[row.name]) for row in rows], "total": total}
 
@@ -270,6 +271,7 @@ def get_movement(name):
     for unit in units:
         source = serials[unit["name"]]
         unit["previous"] = get_place(get_status(source)) if source else ""
+    serialised = set(frappe.get_all("Item", filters={"name": ["in", [row.item_code for row in doc.items]], "has_serial_no": 1}, pluck="name"))
     return {
         "movement": {**describe_movement(header, row_summaries([name])[name]), "docstatus": doc.docstatus},
         "note": doc.remarks,
@@ -277,6 +279,6 @@ def get_movement(name):
         "bulk": [
             {"item_code": row.item_code, "item_name": row.item_name, "qty": row.qty, "uom": row.uom}
             for row in doc.items
-            if not frappe.db.get_value("Item", row.item_code, "has_serial_no")
+            if row.item_code not in serialised
         ],
     }

@@ -8,6 +8,7 @@ const json = (value) => (value == null ? undefined : JSON.stringify(value))
 
 export const api = {
   dashboard: () => call(P + 'dashboard.get_dashboard'),
+  badges: () => call(P + 'dashboard.get_badges'),
 
   listUnits: (params) => call(P + 'units.list_units', params),
   findUnit: (code) => call(P + 'units.find_unit', { code }),
@@ -41,6 +42,9 @@ export const api = {
   getTicket: (name) => call(P + 'maintenance.get_ticket', { name }),
   startRepair: (name) => call(P + 'maintenance.start_repair', { name }),
   completeTicket: (values) => call(P + 'maintenance.complete', values),
+
+  getWorkspaceSettings: (name) => call(P + 'workspaces.get_workspace_settings', { name }),
+  saveWorkspaceSettings: (name, values) => call(P + 'workspaces.save_workspace_settings', { name, values: json(values) }),
 
   quickCreate: (doctype, value) => call(P + 'links.quick_create', { doctype, value }),
   searchLink: (doctype, txt, filters) =>

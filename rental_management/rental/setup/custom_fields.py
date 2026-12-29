@@ -19,6 +19,7 @@ def get_custom_fields():
         {"fieldname": "rental_tab", "fieldtype": "Tab Break", "label": "Rental", "insert_after": "prices_html"},
         {
             "fieldname": "is_rental_item",
+            "search_index": 1,
             "fieldtype": "Check",
             "label": "Is Rental Item",
             "insert_after": "rental_tab",
@@ -90,6 +91,7 @@ def get_custom_fields():
         },
         {
             "fieldname": "rental_condition",
+            "search_index": 1,
             "fieldtype": "Select",
             "label": "Condition",
             "options": RENTAL_CONDITIONS,
@@ -137,6 +139,7 @@ def get_custom_fields():
     stock_entry_fields = [
         {
             "fieldname": "rental_movement_type",
+            "search_index": 1,
             "fieldtype": "Select",
             "label": "Rental Movement",
             "options": "\n" + "\n".join(MOVEMENT_TYPES),
@@ -171,6 +174,7 @@ def get_custom_fields():
         },
         {
             "fieldname": "rental_item_request",
+            "search_index": 1,
             "fieldtype": "Link",
             "label": "Item Request",
             "options": "Item Request",

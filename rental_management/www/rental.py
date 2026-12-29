@@ -11,7 +11,7 @@ def get_context(context):
         frappe.throw(_("Please log in to open Rental Management"), frappe.PermissionError)
     if not has_app_permission():
         frappe.throw(_("You do not have access to Rental Management"), frappe.PermissionError)
-    frappe.db.commit()
+    frappe.db.commit()  # a GET is rolled back; keep the CSRF token saved in the session (as Frappe CRM does)
     context.boot = frappe._dict(
         {
             "csrf_token": frappe.sessions.get_csrf_token(),

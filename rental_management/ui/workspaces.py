@@ -42,5 +42,47 @@ def resolve_workspace(name=None, user=None):
 
 @frappe.whitelist()
 def list_workspaces():
-    """The workspaces this user can switch between, default first."""
-    return allowed_workspaces()
+    """The workspaces this user can switch between, default first, and whether they may edit them."""
+    can_manage = bool(frappe.has_permission(WORKSPACE, "write"))
+    return [{**row, "can_manage": can_manage} for row in allowed_workspaces()]
+
+
+# What the in-app Settings dialog may change. Company is fixed once stock has moved, so it stays in Desk.
+SETTINGS_FIELDS = (
+    "mode",
+    "hold_days",
+    "item_group",
+    "cost_center",
+    "store_warehouse",
+    "event_warehouse",
+    "repair_warehouse",
+    "missing_warehouse",
+    "main_store_warehouse",
+)
+
+
+@frappe.whitelist()
+def get_workspace_settings(name):
+    doc = frappe.get_doc(WORKSPACE, resolve_workspace(name))
+    doc.check_permission("write")
+    return {
+        "name": doc.name,
+        "company": doc.company,
+        **{field: doc.get(field) for field in SETTINGS_FIELDS},
+        "users": [row.user for row in doc.users],
+    }
+
+
+@frappe.whitelist(methods=["POST"])
+def save_workspace_settings(name, values):
+    """Save the Settings dialog. The Rental Workspace controller validates warehouses and company."""
+    doc = frappe.get_doc(WORKSPACE, resolve_workspace(name))
+    doc.check_permission("write")
+    values = frappe.parse_json(values) or {}
+    if not isinstance(values, dict):
+        frappe.throw(_("Settings must be sent as an object"))
+    doc.update({field: values[field] for field in SETTINGS_FIELDS if field in values})
+    if "users" in values:
+        doc.set("users", [{"user": user} for user in values["users"] or [] if isinstance(user, str)])
+    doc.save()
+    return get_workspace_settings(doc.name)

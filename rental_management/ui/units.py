@@ -6,7 +6,7 @@ from frappe.utils import get_datetime
 
 from rental_management.rental.item import get_box_contents
 from rental_management.rental.stock import NOT_IN_STOCK, get_place, get_status, get_venues, get_warehouse
-from rental_management.ui.common import MAINTENANCE, STOCK_ENTRY, describe_units, item_index, like, paging
+from rental_management.ui.common import MAINTENANCE, STOCK_ENTRY, count_rows, describe_units, item_index, like, paging
 
 UNIT_FIELDS = [
     "name",
@@ -87,7 +87,7 @@ def list_units(
         limit_start=start,
         limit_page_length=length,
     )
-    total = len(frappe.get_list("Serial No", filters=filters, or_filters=or_filters, pluck="name", limit_page_length=0))
+    total = count_rows("Serial No", filters, or_filters)
     return {"rows": describe_units(rows), "total": total}
 
 
@@ -98,6 +98,16 @@ def resolve(code):
         return None
     item_code = frappe.db.get_value("Serial No", code, "item_code")
     return code if item_code and frappe.db.get_value("Item", item_code, "is_rental_item") else None
+
+
+def load_units(codes):
+    """{lowercase serial: unit} for the rental serials among `codes`, in a fixed number of queries."""
+    codes = list({(code or "").strip() for code in codes if (code or "").strip()})
+    if not codes:
+        return {}
+    rows = frappe.get_all("Serial No", filters={"name": ["in", codes]}, fields=UNIT_FIELDS)
+    rental = set(frappe.get_all("Item", filters={"name": ["in", list({row.item_code for row in rows}) or ["-"]], "is_rental_item": 1}, pluck="name"))
+    return {unit["name"].lower(): unit for unit in describe_units([row for row in rows if row.item_code in rental])}
 
 
 def load_unit(name):

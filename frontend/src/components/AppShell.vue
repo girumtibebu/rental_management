@@ -38,33 +38,6 @@
               </template>
             </SidebarItem>
           </nav>
-
-          <div class="mt-4 flex flex-col gap-0.5">
-            <SidebarLabel divider>Quick actions</SidebarLabel>
-            <SidebarItem v-if="!bulkFirst" label="Open scanner" icon="lucide-scan-line" @click="mobileScannerOpen = true; drawerOpen = false" />
-            <SidebarItem
-              label="Check out"
-              icon="lucide-log-out"
-              :to="{ name: 'movement-new', query: { type: 'CHECK_OUT' } }"
-              :active="false"
-              @click="drawerOpen = false"
-            />
-            <SidebarItem
-              label="Check in"
-              icon="lucide-log-in"
-              :to="{ name: 'movement-new', query: { type: 'CHECK_IN' } }"
-              :active="false"
-              @click="drawerOpen = false"
-            />
-            <SidebarItem
-              v-if="!bulkFirst"
-              label="Report a problem"
-              icon="lucide-triangle-alert"
-              :to="{ name: 'maintenance', query: { flag: '1' } }"
-              :active="false"
-              @click="drawerOpen = false"
-            />
-          </div>
         </div>
 
         <div class="mt-auto flex flex-col gap-0.5 px-2 pb-2">
@@ -103,12 +76,6 @@
 
           <!-- Desktop ScanBox -->
           <ScanBox v-if="!isMobile && !bulkFirst" />
-
-          <!-- New Movement Button -->
-          <Button variant="solid" @click="router.push({ name: 'movement-new' })">
-            <template #prefix><Icon name="plus" :size="13" /></template>
-            <span class="hidden sm:inline">New movement</span>
-          </Button>
         </div>
       </header>
 
@@ -173,7 +140,7 @@
           <Icon name="menu" :size="18" />
           <span class="mt-0.5">More</span>
           <span
-            v-if="summary?.tickets?.length"
+            v-if="badges?.open_tickets"
             class="absolute top-1 right-5 h-2 w-2 rounded-full bg-surface-red-7 ring-1 ring-surface-base"
           />
         </button>
@@ -210,6 +177,7 @@
 
     <!-- Mobile Scanner Modal -->
     <MobileScannerModal v-model="mobileScannerOpen" />
+    <SettingsDialog v-if="currentWorkspace?.can_manage" v-model="settingsOpen" :workspace="currentWorkspace.name" @saved="reloadWorkspaces" />
   </div>
 </template>
 
@@ -218,13 +186,11 @@ import { computed, h, inject, onBeforeUnmount, onMounted, provide, ref } from 'v
 import { useRoute, useRouter } from 'vue-router'
 import {
   Breadcrumbs,
-  Button,
   Dialog,
   Sidebar,
   SidebarCollapseToggle,
   SidebarHeader,
   SidebarItem,
-  SidebarLabel,
   call,
   createResource,
   useTheme,
@@ -232,10 +198,11 @@ import {
 import Icon from './Icon.vue'
 import MobileScannerModal from './MobileScannerModal.vue'
 import ScanBox from './ScanBox.vue'
+import SettingsDialog from './SettingsDialog.vue'
 import { NAV } from '../router'
-import { bulkFirst, currentWorkspace, workspaces } from '../workspace'
+import { bulkFirst, currentWorkspace, loadWorkspaces, workspaces } from '../workspace'
 
-const { summary, chooseWorkspace } = inject('rental')
+const { badges, chooseWorkspace } = inject('rental')
 const route = useRoute()
 const router = useRouter()
 
@@ -245,6 +212,9 @@ const drawerOpen = ref(false)
 const mobileScannerOpen = ref(false)
 const aboutOpen = ref(false)
 const gettingStartedOpen = ref(false)
+const settingsOpen = ref(false)
+// A saved mode (Serial First / Bulk First) changes the screens, so read the workspaces again.
+const reloadWorkspaces = () => loadWorkspaces()
 const isMobile = ref(false)
 // Tablets start on the icon rail; the collapse toggle changes it after that.
 const collapsed = ref(window.innerWidth < 1100)
@@ -293,7 +263,7 @@ const crumbs = computed(() => {
 })
 
 function badge(item) {
-  if (item.name === 'maintenance') return summary.value?.tickets?.length || ''
+  if (item.name === 'maintenance') return badges.value?.open_tickets || ''
   return ''
 }
 
@@ -353,8 +323,7 @@ const appMenu = computed(() => [
           ]
         : []),
       { label: 'Toggle Theme', icon: currentTheme.value === 'dark' ? 'lucide-sun' : 'lucide-moon', onClick: () => (theme.value = currentTheme.value === 'dark' ? 'light' : 'dark') },
-      // Placeholder until the app has settings of its own.
-      { label: 'Settings', icon: 'lucide-settings', disabled: true },
+      ...(currentWorkspace.value?.can_manage ? [{ label: 'Settings', icon: 'lucide-settings', onClick: () => (settingsOpen.value = true) }] : []),
     ],
   },
   {
