@@ -21,7 +21,7 @@
         >
           <span class="h-1.5 w-1.5 rounded-full" :class="DOT[state]" />
           <span>{{ state === 'Attention Required' ? 'Attention' : state }}</span>
-          <span class="rounded-full bg-surface-gray-2 px-1 text-[10px] tabular font-medium text-ink-gray-7">
+          <span class="rounded-full bg-surface-gray-2 px-1 text-xs tabular font-medium text-ink-gray-7">
             {{ board.columns[state].length }}
           </span>
         </button>
@@ -54,7 +54,7 @@
                   <StatusBadge :value="state === 'Complete' ? ticket.final_condition : ticket.unit_condition" kind="condition" />
                 </div>
                 <p class="mt-2 line-clamp-2 text-xs text-ink-gray-6">{{ ticket.issue_description || 'No description' }}</p>
-                <div class="mt-2.5 flex items-center justify-between text-[11px] text-ink-gray-5 border-t border-outline-gray-1 pt-2">
+                <div class="mt-2.5 flex items-center justify-between text-xs text-ink-gray-5 border-t border-outline-gray-1 pt-2">
                   <span class="font-mono">{{ ticket.name }}</span>
                   <span :title="fullDate(ticket.modified)">{{ timeAgo(ticket.modified) }}</span>
                 </div>
@@ -85,8 +85,8 @@
 
     <DamageReportDialog v-model="flagOpen" @created="afterChange" />
 
-    <Dialog v-model="ticketOpen" :options="{ title: detail ? detail.ticket.name : 'Ticket', size: 'lg' }">
-      <template #body-content>
+    <Dialog v-model="ticketOpen" :title="detail ? detail.ticket.name : 'Ticket'" size="lg">
+      <template #default>
         <div v-if="detail" class="grid gap-3 text-sm">
           <div class="flex flex-wrap items-center gap-2">
             <StatusBadge :value="detail.ticket.workflow_state" kind="ticket" size="md" />

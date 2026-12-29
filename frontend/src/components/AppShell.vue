@@ -10,7 +10,7 @@
     <!-- Sidebar on desktop and tablet, slide-over drawer on mobile -->
     <aside
       class="flex h-full shrink-0 border-r border-outline-gray-1 transition-transform duration-200"
-      :class="[isMobile ? 'fixed inset-y-0 left-0 z-50 shadow-2xl' : '', isMobile && !drawerOpen ? '-translate-x-full' : '']"
+      :class="[isMobile ? 'fixed inset-y-0 left-0 z-50 bg-surface-base' : '', isMobile && !drawerOpen ? '-translate-x-full' : '']"
     >
       <Sidebar v-model:collapsed="collapsed" :disable-collapse="isMobile">
         <div class="px-2">
@@ -86,12 +86,12 @@
 
       <!-- Mobile Dedicated Bottom Tab Bar -->
       <nav
-        class="fixed bottom-0 inset-x-0 z-30 flex h-16 items-center justify-around border-t border-outline-gray-2 bg-surface-base/95 px-2 backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden shadow-[0_-2px_8px_rgba(0,0,0,0.04)]"
+        class="fixed bottom-0 inset-x-0 z-30 flex h-16 items-center justify-around border-t border-outline-gray-2 bg-surface-base/95 px-2 pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <!-- Tab 1: Dashboard (Home) -->
         <router-link
           to="/"
-          class="flex flex-1 flex-col items-center justify-center py-1 text-[11px] transition-colors"
+          class="flex flex-1 flex-col items-center justify-center py-1 text-xs transition-colors"
           :class="route.name === 'dashboard' ? 'text-ink-blue-6 font-semibold' : 'text-ink-gray-6 active:text-ink-gray-9'"
         >
           <Icon name="home" :size="18" />
@@ -101,7 +101,7 @@
         <!-- Tab 2: Movements -->
         <router-link
           to="/movements"
-          class="flex flex-1 flex-col items-center justify-center py-1 text-[11px] transition-colors"
+          class="flex flex-1 flex-col items-center justify-center py-1 text-xs transition-colors"
           :class="isMovementActive ? 'text-ink-blue-6 font-semibold' : 'text-ink-gray-6 active:text-ink-gray-9'"
         >
           <Icon name="truck" :size="18" />
@@ -109,22 +109,20 @@
         </router-link>
 
         <!-- Tab 3: Prominent Center Raised SCAN Button -->
-        <div v-if="!bulkFirst" class="relative flex flex-1 items-center justify-center">
-          <button
-            class="relative -top-3.5 flex h-14 w-14 flex-col items-center justify-center rounded-full bg-gradient-to-tr from-surface-blue-9 to-surface-blue-7 text-white shadow-lg ring-4 ring-surface-base active:scale-90 transition-transform"
-            title="Open Mobile Scanner"
-            @click="mobileScannerOpen = true"
-          >
-            <Icon name="scan" :size="22" :stroke-width="2.2" />
-            <span class="text-[9px] font-bold tracking-tight">Scan</span>
-          </button>
-        </div>
+        <button
+          v-if="!bulkFirst"
+          class="flex flex-1 flex-col items-center justify-center py-1 text-xs text-ink-gray-6 active:text-ink-gray-9"
+          @click="mobileScannerOpen = true"
+        >
+          <Icon name="scan" :size="20" />
+          <span class="mt-0.5">Scan</span>
+        </button>
 
         <!-- Tab 4: Units -->
         <router-link
           v-if="!bulkFirst"
           to="/units"
-          class="flex flex-1 flex-col items-center justify-center py-1 text-[11px] transition-colors"
+          class="flex flex-1 flex-col items-center justify-center py-1 text-xs transition-colors"
           :class="isUnitsActive ? 'text-ink-blue-6 font-semibold' : 'text-ink-gray-6 active:text-ink-gray-9'"
         >
           <Icon name="layers" :size="18" />
@@ -133,7 +131,7 @@
 
         <!-- Tab 5: More Menu -->
         <button
-          class="relative flex flex-1 flex-col items-center justify-center py-1 text-[11px] transition-colors"
+          class="relative flex flex-1 flex-col items-center justify-center py-1 text-xs transition-colors"
           :class="drawerOpen ? 'text-ink-blue-6 font-semibold' : 'text-ink-gray-6 active:text-ink-gray-9'"
           @click="drawerOpen = !drawerOpen"
         >
@@ -193,7 +191,7 @@ import {
   SidebarItem,
   call,
   createResource,
-  useTheme,
+  useColorScheme,
 } from 'frappe-ui'
 import Icon from './Icon.vue'
 import MobileScannerModal from './MobileScannerModal.vue'
@@ -269,12 +267,13 @@ function badge(item) {
 
 // Theme is shared with Desk: start from the user's Desk theme and save changes back to it.
 const DESK_THEME = { light: 'Light', dark: 'Dark', system: 'Automatic' }
-const { currentTheme, setTheme } = useTheme()
-setTheme({ Light: 'light', Dark: 'dark', Automatic: 'system' }[window.desk_theme] || currentTheme.value)
+const { resolvedColorScheme: currentTheme, setColorScheme } = useColorScheme()
+const deskScheme = { Light: 'light', Dark: 'dark', Automatic: 'system' }[window.desk_theme]
+if (deskScheme) setColorScheme(deskScheme)
 const theme = computed({
   get: () => currentTheme.value,
   set: (value) => {
-    setTheme(value)
+    setColorScheme(value)
     call('frappe.core.doctype.user.user.switch_theme', { theme: DESK_THEME[value] })
   },
 })

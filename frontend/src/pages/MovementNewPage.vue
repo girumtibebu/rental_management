@@ -17,35 +17,17 @@
         </span>
         <span class="min-w-0">
           <span class="block text-xs-semibold sm:text-sm text-ink-gray-9 whitespace-nowrap">{{ MOVEMENT_TYPES[kind].label }}</span>
-          <span class="hidden sm:block truncate text-[11px] text-ink-gray-5">{{ MOVEMENT_TYPES[kind].hint }}</span>
+          <span class="hidden sm:block truncate text-xs text-ink-gray-5">{{ MOVEMENT_TYPES[kind].hint }}</span>
         </span>
       </button>
     </div>
 
-    <!-- Mobile View Tabs: Items vs Details -->
-    <div class="flex rounded-lg border border-outline-gray-2 bg-surface-gray-2 p-1 lg:hidden">
-      <button
-        class="flex-1 rounded-md py-1.5 text-xs-semibold transition-all"
-        :class="mobileTab === 'scan' ? 'bg-surface-base text-ink-gray-9' : 'text-ink-gray-6'"
-        @click="mobileTab = 'scan'"
-      >
-        {{ qtyFirst ? 'Items' : 'Scanned Items' }} ({{ items.length + bulk.length }})
-      </button>
-      <button
-        class="flex-1 rounded-md py-1.5 text-xs-semibold transition-all"
-        :class="mobileTab === 'details' ? 'bg-surface-base text-ink-gray-9' : 'text-ink-gray-6'"
-        @click="mobileTab = 'details'"
-      >
-        Destination & Notes
-      </button>
-    </div>
-
     <!-- Main Layout: Grid on Desktop, Tabbed or Stacked on Mobile -->
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div class="grid gap-4 pb-24 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:pb-0">
       <!-- Left Column: Barcode Scanning & Items List -->
       <section
         class="flex flex-col overflow-hidden rounded-lg border border-outline-gray-2 bg-surface-base"
-        :class="mobileTab === 'details' ? 'hidden lg:flex' : 'flex'"
+        
       >
         <!-- Barcode Scan Input Bar -->
         <div class="border-b border-outline-gray-1 bg-surface-gray-1/40 p-3.5 sm:p-4" :class="qtyFirst ? 'order-2' : ''">
@@ -112,7 +94,7 @@
                 <div class="flex items-center gap-2">
                   <span class="font-mono text-sm-bold text-ink-gray-9">{{ item.unit?.serial_no || item.code }}</span>
                   <span v-if="item.unit" class="truncate text-xs sm:text-sm text-ink-gray-7">{{ item.unit.item_name }}</span>
-                  <span v-if="item.unit?.contents" class="rounded bg-surface-gray-2 px-1.5 text-[10px] text-ink-gray-6">
+                  <span v-if="item.unit?.contents" class="rounded bg-surface-gray-2 px-1.5 text-xs text-ink-gray-6">
                     box · {{ item.unit.contents }}
                   </span>
                 </div>
@@ -172,7 +154,7 @@
       <!-- Right Column: Details & Submission -->
       <section
         class="flex flex-col gap-3 rounded-lg border border-outline-gray-2 bg-surface-base p-4"
-        :class="mobileTab === 'scan' ? 'hidden lg:flex' : 'flex'"
+        
       >
         <div class="flex items-center justify-between border-b border-outline-gray-1 pb-2.5">
           <h2 class="text-sm-bold text-ink-gray-9">{{ MOVEMENT_TYPES[type].label }} Details</h2>
@@ -216,42 +198,20 @@
           <p v-if="blocked" class="mb-2 text-xs-medium text-ink-amber-8">
             {{ blocked }} scanned item{{ blocked === 1 ? '' : 's' }} can't be moved and will be skipped.
           </p>
-          <Button variant="solid" class="w-full" :disabled="!canSubmit" :loading="busy" @click="submit">
+          <Button variant="solid" class="w-full max-lg:hidden" :disabled="!canSubmit" :loading="busy" @click="submit">
             {{ MOVEMENT_TYPES[type].label }} {{ validCodes.length + bulk.length ? `(${validCodes.length + bulk.length})` : '' }}
           </Button>
-          <p v-if="why" class="mt-2 text-center text-xs text-ink-gray-5">{{ why }}</p>
+          <p v-if="why" class="mt-2 text-center text-xs text-ink-gray-5 max-lg:hidden">{{ why }}</p>
         </div>
       </section>
     </div>
 
-    <!-- Sticky Mobile Bottom Action Bar (Fixed above bottom tabs) -->
-    <div class="fixed bottom-16 inset-x-0 z-20 border-t border-outline-gray-2 bg-surface-base/95 p-3 backdrop-blur-md lg:hidden shadow-lg">
-      <div class="flex items-center gap-2">
-        <button
-          v-if="mobileTab === 'scan'"
-          class="flex h-11 flex-1 items-center justify-between rounded-lg border border-outline-gray-3 bg-surface-gray-1 px-3 text-left active:bg-surface-gray-2"
-          @click="mobileTab = 'details'"
-        >
-          <div>
-            <div class="text-xs-semibold text-ink-gray-9">
-              {{ validCodes.length }} unit{{ validCodes.length === 1 ? '' : 's' }} ready
-            </div>
-            <div class="text-[10px] text-ink-gray-5">{{ needsDestination ? 'Needs destination' : 'Tap to edit details' }}</div>
-          </div>
-          <Icon name="chevright" :size="14" class="text-ink-gray-4" />
-        </button>
-
-        <button
-          class="flex h-11 items-center justify-center gap-2 rounded-lg bg-surface-blue-8 px-4 font-semibold text-ink-base shadow-md active:scale-95 disabled:opacity-50"
-          :class="mobileTab === 'details' ? 'w-full' : 'shrink-0'"
-          :disabled="!canSubmit || busy"
-          @click="submit"
-        >
-          <Icon :name="MOVEMENT_TYPES[type].icon" :size="16" />
-          <span>{{ MOVEMENT_TYPES[type].label }} {{ validCodes.length + bulk.length ? `(${validCodes.length + bulk.length})` : '' }}</span>
-        </button>
-      </div>
-      <p v-if="why" class="mt-1 text-center text-[10px] text-ink-amber-8">{{ why }}</p>
+    <!-- Phones: the submit button stays in reach above the tab bar -->
+    <div class="fixed inset-x-0 bottom-16 z-20 border-t border-outline-gray-1 bg-surface-base p-3 lg:hidden">
+      <Button variant="solid" class="w-full" :disabled="!canSubmit" :loading="busy" @click="submit">
+        {{ MOVEMENT_TYPES[type].label }} {{ validCodes.length + bulk.length ? `(${validCodes.length + bulk.length})` : '' }}
+      </Button>
+      <p v-if="why" class="mt-1 text-center text-xs text-ink-gray-6">{{ why }}</p>
     </div>
 
     <!-- Live Camera Scanner Modal -->
@@ -330,7 +290,6 @@ watch([itemRequest, requests], ([name]) => {
   if (venue && goesOut.value && !to.value) to.value = venue
 })
 
-const mobileTab = ref('scan')
 const cameraOpen = ref(false)
 
 const goesOut = computed(() => ['CHECK_OUT', 'MAINTENANCE_OUT', 'LOST'].includes(type.value) && type.value !== 'LOST')

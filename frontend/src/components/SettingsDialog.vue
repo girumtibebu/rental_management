@@ -1,6 +1,6 @@
 <template>
-  <Dialog v-model="open" :options="{ title: `Settings · ${workspace}`, size: 'xl' }">
-    <template #body-content>
+  <Dialog v-model="open" :title="`Settings · ${workspace}`" size="xl">
+    <template #default>
       <div v-if="!form" class="py-6 text-center text-sm text-ink-gray-5">{{ error || 'Loading…' }}</div>
       <div v-else class="grid gap-4 text-sm">
         <div class="grid grid-cols-2 gap-3">

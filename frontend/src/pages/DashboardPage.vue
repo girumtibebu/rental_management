@@ -8,7 +8,7 @@
 
     <template v-else>
       <!-- Mobile Quick Actions & Hero Scanner Bar -->
-      <div class="flex flex-col gap-2 rounded-lg border border-outline-blue-4 bg-gradient-to-r from-surface-blue-2 to-surface-base p-3.5 sm:hidden">
+      <div class="flex flex-col gap-2 rounded-lg border border-outline-blue-3 bg-surface-blue-1 p-3.5 sm:hidden">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
             <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-blue-8 text-ink-base">
@@ -16,7 +16,7 @@
             </span>
             <div>
               <div class="text-xs-bold text-ink-blue-9">Warehouse Operations</div>
-              <div class="text-[10px] text-ink-blue-7">{{ bulkFirst ? 'Check out and check in by quantity' : 'Fast mobile scanner & equipment movement' }}</div>
+              <div class="text-xs text-ink-blue-7">{{ bulkFirst ? 'Check out and check in by quantity' : 'Fast mobile scanner & equipment movement' }}</div>
             </div>
           </div>
           <button
@@ -31,19 +31,19 @@
         <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-outline-blue-3">
           <router-link
             :to="{ name: 'movement-new', query: { type: 'CHECK_OUT' } }"
-            class="flex items-center justify-center gap-1 rounded-lg border border-outline-gray-2 bg-surface-base py-2 text-[11px] font-semibold text-ink-gray-8 active:scale-95"
+            class="flex items-center justify-center gap-1 rounded-lg border border-outline-gray-2 bg-surface-base py-2 text-xs font-semibold text-ink-gray-8 active:scale-95"
           >
             <Icon name="out" :size="13" class="text-ink-blue-6" /> Check Out
           </router-link>
           <router-link
             :to="{ name: 'movement-new', query: { type: 'CHECK_IN' } }"
-            class="flex items-center justify-center gap-1 rounded-lg border border-outline-gray-2 bg-surface-base py-2 text-[11px] font-semibold text-ink-gray-8 active:scale-95"
+            class="flex items-center justify-center gap-1 rounded-lg border border-outline-gray-2 bg-surface-base py-2 text-xs font-semibold text-ink-gray-8 active:scale-95"
           >
             <Icon name="in" :size="13" class="text-ink-green-6" /> Check In
           </router-link>
           <router-link
             :to="{ name: 'maintenance', query: { flag: '1' } }"
-            class="flex items-center justify-center gap-1 rounded-lg border border-outline-gray-2 bg-surface-base py-2 text-[11px] font-semibold text-ink-amber-8 active:scale-95"
+            class="flex items-center justify-center gap-1 rounded-lg border border-outline-gray-2 bg-surface-base py-2 text-xs font-semibold text-ink-amber-8 active:scale-95"
           >
             <Icon name="alert" :size="13" class="text-ink-amber-6" /> Report
           </router-link>
@@ -59,9 +59,9 @@
           class="rounded-lg border bg-surface-base p-3 sm:p-4 hover:border-outline-gray-4 active:bg-surface-gray-1 transition-colors"
           :class="card.alert && card.value ? 'border-outline-red-4 bg-surface-red-1/30' : 'border-outline-gray-2'"
         >
-          <div class="text-xs sm:text-[11px] font-semibold text-ink-gray-5 truncate">{{ card.label }}</div>
+          <div class="text-xs sm:text-xs font-semibold text-ink-gray-5 truncate">{{ card.label }}</div>
           <div class="mt-1 text-2xl-bold sm:text-3xl tabular" :class="card.alert && card.value ? 'text-ink-red-6' : 'text-ink-gray-9'">{{ number(card.value) }}</div>
-          <div class="mt-0.5 truncate text-[11px] text-ink-gray-5">{{ card.note }}</div>
+          <div class="mt-0.5 truncate text-xs text-ink-gray-5">{{ card.note }}</div>
         </router-link>
       </div>
 

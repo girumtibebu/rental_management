@@ -1,6 +1,6 @@
 <template>
-  <Dialog v-model="open" :options="{ title: bulkFirst ? 'New item' : 'New catalog item', size: 'lg' }">
-    <template #body-content>
+  <Dialog v-model="open" :title="bulkFirst ? 'New item' : 'New catalog item'" size="lg">
+    <template #default>
       <!-- Decor items: a name, a category and a unit. Company, store and cost center come from the workspace. -->
       <div v-if="bulkFirst" class="grid gap-3 text-sm">
         <FormControl v-model="form.model" label="Item name" placeholder="e.g. Gold Chiavari Chair" />

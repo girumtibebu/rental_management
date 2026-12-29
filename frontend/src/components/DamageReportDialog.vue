@@ -1,6 +1,6 @@
 <template>
-  <Dialog v-model="open" :options="{ title: 'Report damage', size: '2xl' }">
-    <template #body-content>
+  <Dialog v-model="open" title="Report damage" size="2xl">
+    <template #default>
       <div class="grid gap-4 text-sm">
         <FormControl v-model="venue" label="Event or venue (optional)" placeholder="Where did it happen?" />
 
@@ -24,8 +24,8 @@
             <Button label="Add unit" :disabled="!code.trim()" :loading="looking" @click="addSerial" />
           </div>
           <div class="flex items-end gap-2">
-            <div class="flex-1"><LinkPicker v-model="itemCode" doctype="Item" :filters="COUNTED" placeholder="Counted item…" /></div>
-            <TextInput v-model="qty" type="number" min="1" class="w-16" aria-label="Quantity" />
+            <div class="min-w-0 flex-1"><LinkPicker v-model="itemCode" doctype="Item" :filters="COUNTED" placeholder="Counted item…" /></div>
+            <TextInput v-model="qty" type="number" min="1" class="w-16 shrink-0" aria-label="Quantity" />
             <Button label="Add" :disabled="!itemCode" @click="addCounted" />
           </div>
         </div>

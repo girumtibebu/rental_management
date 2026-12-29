@@ -117,8 +117,8 @@
       </section>
     </template>
 
-    <Dialog v-model="rejectOpen" :options="{ title: `Reject ${rejecting?.title || 'list'}` }">
-      <template #body-content>
+    <Dialog v-model="rejectOpen" :title="`Reject ${rejecting?.title || 'list'}`">
+      <template #default>
         <FormControl v-model="reason" type="textarea" label="Why?" placeholder="e.g. The LED screens are booked that week." />
         <p class="mt-2 text-sm text-ink-gray-5">The team that sent it sees the reason on their lists.</p>
       </template>
