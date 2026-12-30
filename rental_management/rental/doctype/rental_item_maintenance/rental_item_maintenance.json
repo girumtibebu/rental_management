@@ -15,6 +15,7 @@
   "details_section",
   "column_break_ivvt",
   "item_name",
+  "rental_workspace",
   "column_break_traq",
   "column_break_bpsd",
   "section_break_tvuj",
@@ -88,6 +89,14 @@
    "in_list_view": 1,
    "label": "Item Name",
    "read_only": 1
+  },
+  {
+   "fieldname": "rental_workspace",
+   "fieldtype": "Link",
+   "label": "Rental Workspace",
+   "options": "Rental Workspace",
+   "read_only": 1,
+   "search_index": 1
   },
   {
    "fieldname": "column_break_traq",
@@ -211,7 +220,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-10-12 12:00:00.000000",
+ "modified": "2026-12-29 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Rental",
  "name": "Rental Item Maintenance",
@@ -248,6 +257,25 @@
    "report": 1,
    "print": 1,
    "role": "Stock User"
+  },
+  {
+   "role": "Rental Warehouse Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Rental Warehouse Operator",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "write": 1,
+   "create": 1
   }
  ],
  "row_format": "Dynamic",

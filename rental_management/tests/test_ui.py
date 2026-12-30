@@ -60,6 +60,97 @@ class TestRentalUI(IntegrationTestCase):
             workspaces.resolve_workspace(default, user)
         self.assertIn(default, [row.name for row in workspaces.allowed_workspaces("Administrator")])
 
+    def test_company_permission_limits_workspaces(self):
+        default = get_settings()
+        user = "rental.company-limit@example.com"
+        if not frappe.db.exists("User", user):
+            frappe.get_doc(
+                {"doctype": "User", "email": user, "first_name": "Limited", "send_welcome_email": 0, "roles": [{"role": "Stock Manager"}]}
+            ).insert(ignore_permissions=True)
+        self.assertIn(default.name, [row.name for row in workspaces.allowed_workspaces(user)])  # no Company permission: all
+        other = frappe.get_all("Company", filters={"name": ["!=", default.company]}, pluck="name", limit=1)
+        if not other:
+            self.skipTest("needs a second company")
+        frappe.get_doc({"doctype": "User Permission", "user": user, "allow": "Company", "for_value": other[0]}).insert(ignore_permissions=True)
+        frappe.clear_cache(user=user)
+        self.assertNotIn(default.name, [row.name for row in workspaces.allowed_workspaces(user)])  # Stock Manager no longer sees all
+        with self.assertRaises(frappe.PermissionError):
+            workspaces.resolve_workspace(default.name, user)
+
+    def test_warehouse_permission_picks_the_operators_workspace(self):
+        from rental_management.rental.setup.roles import MANAGER, OPERATOR
+        from rental_management.rental.setup.workspace import create_workspace
+
+        def user_with(role):
+            email = f"rental.{role.split()[-1]}-{self.tag}@example.com".lower()
+            frappe.get_doc({"doctype": "User", "email": email, "first_name": role, "send_welcome_email": 0, "roles": [{"role": role}]}).insert(
+                ignore_permissions=True
+            )
+            return email
+
+        manager, operator = user_with(MANAGER), user_with(OPERATOR)
+        default = get_settings()
+        _item, serials = self.make_units(1)
+        moved = movements.create_movement("CHECK_OUT", units=serials, to_location="Expo")
+        own = frappe.get_doc(WORKSPACE, create_workspace(f"UI Ops {self.tag}", default.company, mode="Serial First"))
+        group = frappe.db.get_value("Warehouse", own.store_warehouse, "parent_warehouse")
+        frappe.get_doc({"doctype": "User Permission", "user": operator, "allow": "Warehouse", "for_value": group}).insert(ignore_permissions=True)
+        frappe.clear_cache(user=operator)
+
+        self.assertIn(default.name, [row.name for row in workspaces.allowed_workspaces(manager)])
+        self.assertEqual([row.name for row in workspaces.allowed_workspaces(operator)], [own.name])
+        frappe.set_user(operator)
+        self.addCleanup(frappe.set_user, "Administrator")
+        self.assertNotIn(moved, frappe.get_list("Stock Entry", pluck="name", limit=500))
+        self.assertNotIn(serials[0], frappe.get_list("Serial No", pluck="name", limit=500))
+        with self.assertRaises(frappe.PermissionError):
+            frappe.get_list("Sales Order")
+        frappe.set_user(manager)
+        self.assertIn(moved, frappe.get_list("Stock Entry", pluck="name", limit=500))
+
+    def test_lists_and_scans_stay_in_their_workspace(self):
+        from rental_management.rental.setup.workspace import create_workspace
+
+        _item, serials = self.make_units(2)
+        moved = movements.create_movement("CHECK_OUT", units=serials[:1], to_location="Expo")
+        self.assertEqual(frappe.db.get_value("Stock Entry", moved, "rental_workspace"), get_settings().name)
+        extra = create_workspace(f"UI Iso {self.tag}", get_settings().company, mode="Serial First")
+        frappe.flags.rental_workspace = extra
+        self.addCleanup(frappe.flags.pop, "rental_workspace", None)
+        self.assertFalse({row["name"] for row in units.list_units(page_length=200)["rows"]} & set(serials))
+        self.assertNotIn(moved, [row["name"] for row in movements.list_movements(page_length=200)["rows"]])
+        for call in (lambda: movements.check_scan(serials[1], "CHECK_OUT"), lambda: movements.get_movement(moved), lambda: units.get_unit(serials[1])):
+            with self.assertRaises(frappe.PermissionError):
+                call()
+
+    def test_unit_picker_offers_only_movable_units(self):
+        item_code, serials = self.make_units(3)
+        movements.create_movement("CHECK_OUT", units=serials[:1], to_location="Expo")
+        picked = [row.name for row in movements.eligible_units("CHECK_OUT", item_code=item_code)]
+        self.assertEqual(picked, serials[1:])
+        self.assertEqual([row.name for row in movements.eligible_units("CHECK_IN", item_code=item_code)], serials[:1])
+        self.assertEqual(len(movements.eligible_units("CHECK_OUT", item_code=item_code, count=1)), 1)
+        self.assertIn(item_code, [row["value"] for row in movements.eligible_items("CHECK_OUT")])
+
+    def test_damage_report_opens_a_ticket_per_unit(self):
+        from rental_management.ui import damage
+
+        _item, serials = self.make_units(3)
+        out = movements.create_movement("CHECK_OUT", units=serials, to_location="Gala")
+        back = movements.create_movement("CHECK_IN", units=serials)
+        name = damage.create_report(
+            [{"serial_no": serials[0], "condition": "Damaged", "description": "Cracked"}, {"serial_no": serials[1], "condition": "Need Cleaning"}],
+            source_movement=back,
+        )
+        report = damage.get_report(name)
+        tickets = [row["maintenance"] for row in report["items"]]
+        self.assertTrue(all(tickets))
+        self.assertEqual(units.find_unit(serials[0])["condition"], "Damaged")
+        self.assertEqual(frappe.db.get_value("Rental Item Maintenance", tickets[0], "rental_workspace"), get_settings().name)
+        self.assertTrue(out)
+        with self.assertRaises(frappe.ValidationError):
+            damage.create_report([{"serial_no": serials[2]}, {"serial_no": serials[2]}])
+
     # ------------------------------------------------------------ catalog
     def test_item_code_and_serials_follow_the_model(self):
         item_code, serials = self.make_units(2)

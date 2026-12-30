@@ -29,7 +29,13 @@ TARGET_STATUS = {
     "DISPOSE": None,
 }
 MOVEMENT_TYPES = tuple(TARGET_STATUS)
-BULK_SOURCE_STATUS = {"CHECK_OUT": "Warehouse", "CHECK_IN": "At Event", "DISPOSE": "Warehouse"}
+BULK_SOURCE_STATUS = {
+    "CHECK_OUT": "Warehouse",
+    "CHECK_IN": "At Event",
+    "DISPOSE": "Warehouse",
+    "MAINTENANCE_OUT": "Warehouse",
+    "MAINTENANCE_IN": "In Maintenance",
+}
 
 PLACE_LABELS = {"Warehouse": "Warehouse", "At Event": "At event", "In Maintenance": "Repair Shop", "Missing": "Missing"}
 
@@ -90,6 +96,20 @@ def get_item_scope(workspace=None):
         # Services (decor design and the like) stay in ERPNext; only stock items are rented.
         return {"item_group": ["descendants of (inclusive)", root], "is_stock_item": 1}
     return {"is_rental_item": 1}
+
+
+def get_workspace_warehouses():
+    """Every warehouse this workspace owns: the four status warehouses and its main store."""
+    settings = get_settings()
+    return [w for w in (*(settings.get(f) for f in WAREHOUSE_FIELDS.values()), settings.get("main_store_warehouse")) if w]
+
+
+def check_in_workspace(warehouse, label):
+    """Refuse a record held in another workspace's warehouse. Stock that is in no warehouse (sold, written off) is open to all."""
+    if warehouse and warehouse not in get_workspace_warehouses():
+        frappe.throw(
+            _("{0} is not in rental workspace {1}").format(label, get_settings().name), frappe.PermissionError
+        )
 
 
 def get_status(warehouse):
@@ -236,6 +256,8 @@ def post_movement(
     if not rows:
         frappe.throw(_("Add at least one unit or bulk item"))
     purpose = get_purpose(movement_type, from_main_store=bool(bulk) and not serials and bool(get_settings().get("main_store_warehouse")))
+    # Header warehouses let ERPNext's Warehouse User Permissions filter rental movements in lists.
+    sources, targets = ({row.get(f) for row in rows} for f in ("s_warehouse", "t_warehouse"))
     stock_entry = frappe.get_doc(
         {
             "doctype": "Stock Entry",
@@ -243,11 +265,14 @@ def post_movement(
             "stock_entry_type": purpose,
             "purpose": purpose,
             "rental_movement_type": movement_type,
+            "rental_workspace": get_settings().name,
             "rental_venue": venue,
             "rental_issued_to": issued_to,
             "rental_received_by": received_by,
             "rental_item_request": item_request,
             "remarks": remarks,
+            "from_warehouse": sources.pop() if len(sources) == 1 else None,
+            "to_warehouse": targets.pop() if len(targets) == 1 else None,
             "items": rows,
         }
     )

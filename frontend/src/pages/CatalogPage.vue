@@ -109,13 +109,13 @@
               <div class="bg-surface-amber-9" :style="{ width: share(item.counts['In Maintenance'], item.counts.total) }" />
               <div class="bg-surface-red-9" :style="{ width: share(item.counts.Missing, item.counts.total) }" />
             </div>
-            <div class="mt-2 flex flex-wrap gap-x-3 text-[11px] text-ink-gray-5">
+            <div class="mt-2 flex flex-wrap gap-x-3 text-xs text-ink-gray-5">
               <span>{{ item.counts['At Event'] }} out</span>
               <span>{{ item.counts['In Maintenance'] }} in repair</span>
               <span v-if="item.counts.Missing" class="text-ink-red-6">{{ item.counts.Missing }} missing</span>
             </div>
           </template>
-          <div v-else class="mt-2 text-[11px] text-ink-gray-5">{{ number(item.counts['At Event']) }} {{ item.stock_uom }} out · counted, not serialised</div>
+          <div v-else class="mt-2 text-xs text-ink-gray-5">{{ number(item.counts['At Event']) }} {{ item.stock_uom }} out · counted, not serialised</div>
         </div>
       </router-link>
     </div>

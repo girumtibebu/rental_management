@@ -54,7 +54,7 @@
                 <span v-if="move.bulk"> + {{ move.bulk }} bulk</span>
                 <span v-if="move.issued_to || move.received_by" class="ml-1 text-ink-gray-6">· {{ move.issued_to || move.received_by }}</span>
               </span>
-              <span class="text-[11px] text-ink-gray-4">{{ timeAgo(move.creation) }}</span>
+              <span class="text-xs text-ink-gray-4">{{ timeAgo(move.creation) }}</span>
             </div>
           </div>
           <Icon name="chevright" :size="15" class="text-ink-gray-4 shrink-0" />

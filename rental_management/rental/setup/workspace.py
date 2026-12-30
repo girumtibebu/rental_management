@@ -29,14 +29,12 @@ def create_workspace(
     """Create the workspace and four new rental warehouses under the company's "Rental" group."""
     if frappe.db.exists(WORKSPACE, workspace_name):
         return workspace_name
-    parent = get_rental_warehouse_group(company)
+    # A group per workspace, so one Warehouse User Permission on it gives an operator exactly this workspace.
+    parent = get_or_create_warehouse(workspace_name, company, get_rental_warehouse_group(company), is_group=1)
     warehouses = {}
     for field, label in WAREHOUSE_NAMES.items():
-        warehouse = get_or_create_warehouse(label, company, parent)
-        if frappe.db.exists(WORKSPACE, {field: warehouse}):
-            # another workspace of this company already uses that name: make a dedicated one
-            warehouse = get_or_create_warehouse(f"{workspace_name} {label}", company, parent)
-        warehouses[field] = warehouse
+        taken = frappe.db.exists("Warehouse", {"warehouse_name": label, "company": company})
+        warehouses[field] = get_or_create_warehouse(f"{workspace_name} {label}" if taken else label, company, parent)
     doc = frappe.get_doc(
         {
             "doctype": WORKSPACE,

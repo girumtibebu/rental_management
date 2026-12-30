@@ -10,7 +10,7 @@
   >
     <template #prefix><Icon name="scan" :size="14" class="text-ink-gray-5" /></template>
     <template #suffix>
-      <kbd v-if="!code" class="rounded border border-outline-gray-2 bg-surface-gray-1 px-1.5 text-[10px] text-ink-gray-5">/</kbd>
+      <kbd v-if="!code" class="rounded border border-outline-gray-2 bg-surface-gray-1 px-1.5 text-xs text-ink-gray-5">/</kbd>
     </template>
   </TextInput>
 </template>

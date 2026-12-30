@@ -90,7 +90,7 @@
                 <span>{{ unit.location || 'Warehouse' }}</span>
                 <span v-if="unit.storage" class="text-ink-gray-4">({{ unit.storage }})</span>
               </span>
-              <span class="shrink-0 text-ink-gray-4 text-[11px]">{{ timeAgo(unit.modified) }}</span>
+              <span class="shrink-0 text-ink-gray-4 text-xs">{{ timeAgo(unit.modified) }}</span>
             </div>
           </div>
           <Icon name="chevright" :size="15" class="text-ink-gray-4 shrink-0" />

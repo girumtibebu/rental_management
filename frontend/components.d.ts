@@ -12,6 +12,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AppShell: typeof import('./src/components/AppShell.vue')['default']
+    DamageReportDialog: typeof import('./src/components/DamageReportDialog.vue')['default']
     FlagProblemDialog: typeof import('./src/components/FlagProblemDialog.vue')['default']
     Icon: typeof import('./src/components/Icon.vue')['default']
     LinkPicker: typeof import('./src/components/LinkPicker.vue')['default']
@@ -23,7 +24,8 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     ScanBox: typeof import('./src/components/ScanBox.vue')['default']
+    SettingsDialog: typeof import('./src/components/SettingsDialog.vue')['default']
     StatusBadge: typeof import('./src/components/StatusBadge.vue')['default']
-    WorkspacePicker: typeof import('./src/components/WorkspacePicker.vue')['default']
+    UnitPicker: typeof import('./src/components/UnitPicker.vue')['default']
   }
 }

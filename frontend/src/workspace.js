@@ -10,8 +10,6 @@ export const loaded = ref(false)
 export const currentWorkspace = computed(() => workspaces.value.find((w) => w.name === current.value) || null)
 /** Alter-style workspace: quantities first, scanning optional. */
 export const bulkFirst = computed(() => currentWorkspace.value?.mode === 'Bulk First')
-/** True when the user has several workspaces and has not picked one yet: show the picker. */
-export const needsChoice = computed(() => loaded.value && workspaces.value.length > 1 && !currentWorkspace.value)
 
 function readStored() {
   try {
@@ -28,8 +26,8 @@ export function workspaceHeaders() {
 export async function loadWorkspaces() {
   workspaces.value = (await call('rental_management.ui.workspaces.list_workspaces')) || []
   if (!workspaces.value.some((w) => w.name === current.value)) {
-    // One workspace: go straight in. Several: wait for the picker.
-    current.value = workspaces.value.length === 1 ? workspaces.value[0].name : ''
+    // The server lists the workspace of the user's own company first: start there, switch from the menu.
+    current.value = workspaces.value[0]?.name || ''
   }
   loaded.value = true
   return workspaces.value

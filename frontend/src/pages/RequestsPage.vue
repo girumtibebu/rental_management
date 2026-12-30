@@ -29,7 +29,7 @@
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span class="truncate text-sm-semibold text-ink-gray-9">{{ req.title }}</span>
-              <span class="font-mono text-[11px] text-ink-gray-5">{{ req.name }}</span>
+              <span class="font-mono text-xs text-ink-gray-5">{{ req.name }}</span>
               <RequestBadge :request="req" />
             </div>
             <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-gray-6">

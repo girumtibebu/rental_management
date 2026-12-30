@@ -1,6 +1,6 @@
 <template>
-  <Dialog v-model="open" :options="{ title: 'Report a problem', size: 'md' }">
-    <template #body-content>
+  <Dialog v-model="open" title="Report a problem" size="md">
+    <template #default>
       <div class="grid gap-3 text-sm">
         <div class="grid gap-1.5">
           <TextInput

@@ -3,7 +3,7 @@
     <template #actions>
       <Button size="sm" @click="load"><template #prefix><Icon name="refresh" :size="13" /></template>Refresh</Button>
       <Button variant="solid" size="sm" :disabled="board && !board.can.create" @click="flagOpen = true">
-        <template #prefix><Icon name="plus" :size="13" /></template>Report a problem
+        <template #prefix><Icon name="plus" :size="13" /></template>Report damage
       </Button>
     </template>
 
@@ -21,7 +21,7 @@
         >
           <span class="h-1.5 w-1.5 rounded-full" :class="DOT[state]" />
           <span>{{ state === 'Attention Required' ? 'Attention' : state }}</span>
-          <span class="rounded-full bg-surface-gray-2 px-1 text-[10px] tabular font-medium text-ink-gray-7">
+          <span class="rounded-full bg-surface-gray-2 px-1 text-xs tabular font-medium text-ink-gray-7">
             {{ board.columns[state].length }}
           </span>
         </button>
@@ -54,7 +54,7 @@
                   <StatusBadge :value="state === 'Complete' ? ticket.final_condition : ticket.unit_condition" kind="condition" />
                 </div>
                 <p class="mt-2 line-clamp-2 text-xs text-ink-gray-6">{{ ticket.issue_description || 'No description' }}</p>
-                <div class="mt-2.5 flex items-center justify-between text-[11px] text-ink-gray-5 border-t border-outline-gray-1 pt-2">
+                <div class="mt-2.5 flex items-center justify-between text-xs text-ink-gray-5 border-t border-outline-gray-1 pt-2">
                   <span class="font-mono">{{ ticket.name }}</span>
                   <span :title="fullDate(ticket.modified)">{{ timeAgo(ticket.modified) }}</span>
                 </div>
@@ -68,10 +68,25 @@
       </div>
     </template>
 
-    <FlagProblemDialog v-model="flagOpen" @created="afterChange" />
+    <section v-if="reports.length" class="rounded-lg border border-outline-gray-2 bg-surface-base">
+      <header class="border-b border-outline-gray-1 px-4 py-2.5 text-base-medium text-ink-gray-9">Recent damage reports</header>
+      <ul class="divide-y divide-outline-gray-1">
+        <li v-for="report in reports" :key="report.name">
+          <a :href="`/desk/rental-damage-report/${encodeURIComponent(report.name)}`" target="_blank" class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-surface-gray-2">
+            <span class="min-w-0">
+              <span class="block truncate text-base text-ink-gray-9">{{ report.venue || report.name }}</span>
+              <span class="block text-sm text-ink-gray-6">{{ report.name }} · {{ report.lines }} item{{ report.lines === 1 ? '' : 's' }}</span>
+            </span>
+            <span class="shrink-0 text-sm text-ink-gray-5">{{ report.posting_date }}</span>
+          </a>
+        </li>
+      </ul>
+    </section>
 
-    <Dialog v-model="ticketOpen" :options="{ title: detail ? detail.ticket.name : 'Ticket', size: 'lg' }">
-      <template #body-content>
+    <DamageReportDialog v-model="flagOpen" @created="afterChange" />
+
+    <Dialog v-model="ticketOpen" :title="detail ? detail.ticket.name : 'Ticket'" size="lg">
+      <template #default>
         <div v-if="detail" class="grid gap-3 text-sm">
           <div class="flex flex-wrap items-center gap-2">
             <StatusBadge :value="detail.ticket.workflow_state" kind="ticket" size="md" />
@@ -124,7 +139,7 @@
 import { inject, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { Button, Dialog, FormControl, toast } from 'frappe-ui'
-import FlagProblemDialog from '../components/FlagProblemDialog.vue'
+import DamageReportDialog from '../components/DamageReportDialog.vue'
 import Icon from '../components/Icon.vue'
 import PageFrame from '../components/PageFrame.vue'
 import StatusBadge from '../components/StatusBadge.vue'
@@ -154,10 +169,12 @@ const detail = ref(null)
 const final = ref('OK')
 const result = ref('')
 const busy = ref(false)
+const reports = ref([])
 
 async function load() {
   try {
     board.value = await api.board()
+    reports.value = (await api.listDamageReports({ page_length: 8 })).rows
     failure.value = ''
     if (board.value?.states?.length && !board.value.states.includes(activeMobileState.value)) {
       activeMobileState.value = board.value.states[0]

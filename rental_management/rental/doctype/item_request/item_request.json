@@ -235,6 +235,23 @@
    "read": 1,
    "report": 1,
    "print": 1
+  },
+  {
+   "role": "Rental Warehouse Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Rental Warehouse Operator",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "write": 1
   }
  ],
  "search_fields": "reference_name,customer",

@@ -179,6 +179,21 @@
   {
    "read": 1,
    "role": "Stock User"
+  },
+  {
+   "role": "Rental Warehouse Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "write": 1
+  },
+  {
+   "role": "Rental Warehouse Operator",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1
   }
  ],
  "row_format": "Dynamic",

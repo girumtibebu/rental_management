@@ -79,8 +79,8 @@
       </section>
     </template>
 
-    <Dialog v-model="generateOpen" :options="{ title: 'Create units', size: 'sm' }">
-      <template #body-content>
+    <Dialog v-model="generateOpen" title="Create units" size="sm">
+      <template #default>
         <div class="grid gap-1.5">
           <FormControl v-model="count" type="number" label="How many units? (1 to 50)" min="1" max="50" @keydown.enter="generate" />
           <span class="text-xs text-ink-gray-5">New serial numbers follow {{ item?.serial_no_series }} and go into the warehouse.</span>
@@ -92,8 +92,8 @@
       </template>
     </Dialog>
 
-    <Dialog v-model="receiveOpen" :options="{ title: 'Receive bulk stock', size: 'sm' }">
-      <template #body-content>
+    <Dialog v-model="receiveOpen" title="Receive bulk stock" size="sm">
+      <template #default>
         <FormControl v-model="quantity" type="number" label="Quantity to add to the warehouse" min="1" @keydown.enter="receive" />
         <div class="mt-4 flex justify-end gap-2">
           <Button label="Cancel" @click="receiveOpen = false" />

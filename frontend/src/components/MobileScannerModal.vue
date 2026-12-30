@@ -8,7 +8,7 @@
         </span>
         <div>
           <div class="text-sm-semibold leading-tight">Mobile Scanner</div>
-          <div class="text-[11px] text-white/60">Scan serial or equipment barcode</div>
+          <div class="text-xs text-white/60">Scan serial or equipment barcode</div>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -52,7 +52,7 @@
             {{ cameraError ? 'You can type or use a hardware scanner below.' : 'Enable live camera to scan barcodes and QR codes directly.' }}
           </p>
           <button
-            class="mt-3 flex items-center gap-1.5 rounded-lg bg-surface-blue-8 px-4 py-2 text-xs-medium text-white shadow-md active:scale-95"
+            class="mt-3 flex items-center gap-1.5 rounded-lg bg-surface-blue-8 px-4 py-2 text-xs-medium text-white active:scale-95"
             @click="startCamera"
           >
             <Icon name="camera" :size="14" /> Start camera
@@ -61,7 +61,7 @@
 
         <!-- Scanning Viewfinder Reticle Overlay -->
         <div v-if="cameraActive" class="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
-          <div class="relative h-48 w-64 max-w-[80vw] rounded-xl border-2 border-dashed border-white/50 shadow-2xl">
+          <div class="relative h-48 w-64 max-w-[80vw] rounded-xl border-2 border-dashed border-white/50">
             <!-- Corner Accents -->
             <span class="absolute -left-1 -top-1 h-5 w-5 border-l-4 border-t-4 border-surface-blue-7 rounded-tl" />
             <span class="absolute -right-1 -top-1 h-5 w-5 border-r-4 border-t-4 border-surface-blue-7 rounded-tr" />
@@ -71,7 +71,7 @@
             <!-- Animated Laser Scan Line -->
             <div class="scan-laser absolute inset-x-2 h-0.5 bg-gradient-to-r from-transparent via-red-500 to-transparent shadow-[0_0_8px_rgba(239,68,68,0.8)]" />
 
-            <div class="absolute inset-x-0 bottom-2 text-center text-[10px] font-medium tracking-wider uppercase text-white/80 drop-shadow">
+            <div class="absolute inset-x-0 bottom-2 text-center text-xs font-medium tracking-wider uppercase text-white/80 drop-shadow">
               Align Barcode
             </div>
           </div>
@@ -119,7 +119,7 @@
             {{ loading ? 'Finding…' : 'Find' }}
           </button>
         </div>
-        <p class="mt-1.5 text-[11px] text-ink-gray-5">
+        <p class="mt-1.5 text-xs text-ink-gray-5">
           Hardware USB / Bluetooth barcode scanners will automatically submit.
         </p>
       </div>
@@ -188,7 +188,7 @@
       <div v-if="recentScans.length" class="mt-auto border-t border-outline-gray-2 bg-surface-base p-3.5">
         <div class="mb-2 flex items-center justify-between text-xs-semibold uppercase tracking-wider text-ink-gray-5">
           <span>Recent Scans</span>
-          <button class="text-[11px] font-normal lowercase text-ink-blue-6" @click="recentScans = []">Clear</button>
+          <button class="text-xs font-normal lowercase text-ink-blue-6" @click="recentScans = []">Clear</button>
         </div>
         <div class="flex flex-col gap-1.5">
           <button

@@ -98,20 +98,20 @@ export function triggerHaptic(type = 'success') {
 }
 
 /**
- * Check if the browser supports BarcodeDetector natively.
+ * Camera scanning works everywhere: the browser's own BarcodeDetector where it exists
+ * (Chrome, Android), a WebAssembly one elsewhere (Safari on iPhone and iPad, Firefox).
  */
 export function hasBarcodeDetector() {
-  return typeof window !== 'undefined' && 'BarcodeDetector' in window
+  return typeof window !== 'undefined'
 }
 
-/**
- * Create a BarcodeDetector instance if supported.
- */
 export async function createBarcodeDetector() {
   if (!hasBarcodeDetector()) return null
   try {
-    const formats = await window.BarcodeDetector.getSupportedFormats()
-    return new window.BarcodeDetector({ formats })
+    const Detector =
+      'BarcodeDetector' in window ? window.BarcodeDetector : (await import('barcode-detector/ponyfill')).BarcodeDetector
+    const formats = await Detector.getSupportedFormats()
+    return new Detector({ formats })
   } catch (err) {
     console.debug('BarcodeDetector init error:', err)
     return null

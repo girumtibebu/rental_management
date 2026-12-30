@@ -10,7 +10,7 @@
     <!-- Sidebar on desktop and tablet, slide-over drawer on mobile -->
     <aside
       class="flex h-full shrink-0 border-r border-outline-gray-1 transition-transform duration-200"
-      :class="[isMobile ? 'fixed inset-y-0 left-0 z-50 shadow-2xl' : '', isMobile && !drawerOpen ? '-translate-x-full' : '']"
+      :class="[isMobile ? 'fixed inset-y-0 left-0 z-50 bg-surface-base' : '', isMobile && !drawerOpen ? '-translate-x-full' : '']"
     >
       <Sidebar v-model:collapsed="collapsed" :disable-collapse="isMobile">
         <div class="px-2">
@@ -38,33 +38,6 @@
               </template>
             </SidebarItem>
           </nav>
-
-          <div class="mt-4 flex flex-col gap-0.5">
-            <SidebarLabel divider>Quick actions</SidebarLabel>
-            <SidebarItem v-if="!bulkFirst" label="Open scanner" icon="lucide-scan-line" @click="mobileScannerOpen = true; drawerOpen = false" />
-            <SidebarItem
-              label="Check out"
-              icon="lucide-log-out"
-              :to="{ name: 'movement-new', query: { type: 'CHECK_OUT' } }"
-              :active="false"
-              @click="drawerOpen = false"
-            />
-            <SidebarItem
-              label="Check in"
-              icon="lucide-log-in"
-              :to="{ name: 'movement-new', query: { type: 'CHECK_IN' } }"
-              :active="false"
-              @click="drawerOpen = false"
-            />
-            <SidebarItem
-              v-if="!bulkFirst"
-              label="Report a problem"
-              icon="lucide-triangle-alert"
-              :to="{ name: 'maintenance', query: { flag: '1' } }"
-              :active="false"
-              @click="drawerOpen = false"
-            />
-          </div>
         </div>
 
         <div class="mt-auto flex flex-col gap-0.5 px-2 pb-2">
@@ -103,12 +76,6 @@
 
           <!-- Desktop ScanBox -->
           <ScanBox v-if="!isMobile && !bulkFirst" />
-
-          <!-- New Movement Button -->
-          <Button variant="solid" @click="router.push({ name: 'movement-new' })">
-            <template #prefix><Icon name="plus" :size="13" /></template>
-            <span class="hidden sm:inline">New movement</span>
-          </Button>
         </div>
       </header>
 
@@ -119,12 +86,12 @@
 
       <!-- Mobile Dedicated Bottom Tab Bar -->
       <nav
-        class="fixed bottom-0 inset-x-0 z-30 flex h-16 items-center justify-around border-t border-outline-gray-2 bg-surface-base/95 px-2 backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden shadow-[0_-2px_8px_rgba(0,0,0,0.04)]"
+        class="fixed bottom-0 inset-x-0 z-30 flex h-16 items-center justify-around border-t border-outline-gray-2 bg-surface-base/95 px-2 pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <!-- Tab 1: Dashboard (Home) -->
         <router-link
           to="/"
-          class="flex flex-1 flex-col items-center justify-center py-1 text-[11px] transition-colors"
+          class="flex flex-1 flex-col items-center justify-center py-1 text-xs transition-colors"
           :class="route.name === 'dashboard' ? 'text-ink-blue-6 font-semibold' : 'text-ink-gray-6 active:text-ink-gray-9'"
         >
           <Icon name="home" :size="18" />
@@ -134,7 +101,7 @@
         <!-- Tab 2: Movements -->
         <router-link
           to="/movements"
-          class="flex flex-1 flex-col items-center justify-center py-1 text-[11px] transition-colors"
+          class="flex flex-1 flex-col items-center justify-center py-1 text-xs transition-colors"
           :class="isMovementActive ? 'text-ink-blue-6 font-semibold' : 'text-ink-gray-6 active:text-ink-gray-9'"
         >
           <Icon name="truck" :size="18" />
@@ -142,22 +109,20 @@
         </router-link>
 
         <!-- Tab 3: Prominent Center Raised SCAN Button -->
-        <div v-if="!bulkFirst" class="relative flex flex-1 items-center justify-center">
-          <button
-            class="relative -top-3.5 flex h-14 w-14 flex-col items-center justify-center rounded-full bg-gradient-to-tr from-surface-blue-9 to-surface-blue-7 text-white shadow-lg ring-4 ring-surface-base active:scale-90 transition-transform"
-            title="Open Mobile Scanner"
-            @click="mobileScannerOpen = true"
-          >
-            <Icon name="scan" :size="22" :stroke-width="2.2" />
-            <span class="text-[9px] font-bold tracking-tight">Scan</span>
-          </button>
-        </div>
+        <button
+          v-if="!bulkFirst"
+          class="flex flex-1 flex-col items-center justify-center py-1 text-xs text-ink-gray-6 active:text-ink-gray-9"
+          @click="mobileScannerOpen = true"
+        >
+          <Icon name="scan" :size="20" />
+          <span class="mt-0.5">Scan</span>
+        </button>
 
         <!-- Tab 4: Units -->
         <router-link
           v-if="!bulkFirst"
           to="/units"
-          class="flex flex-1 flex-col items-center justify-center py-1 text-[11px] transition-colors"
+          class="flex flex-1 flex-col items-center justify-center py-1 text-xs transition-colors"
           :class="isUnitsActive ? 'text-ink-blue-6 font-semibold' : 'text-ink-gray-6 active:text-ink-gray-9'"
         >
           <Icon name="layers" :size="18" />
@@ -166,14 +131,14 @@
 
         <!-- Tab 5: More Menu -->
         <button
-          class="relative flex flex-1 flex-col items-center justify-center py-1 text-[11px] transition-colors"
+          class="relative flex flex-1 flex-col items-center justify-center py-1 text-xs transition-colors"
           :class="drawerOpen ? 'text-ink-blue-6 font-semibold' : 'text-ink-gray-6 active:text-ink-gray-9'"
           @click="drawerOpen = !drawerOpen"
         >
           <Icon name="menu" :size="18" />
           <span class="mt-0.5">More</span>
           <span
-            v-if="summary?.tickets?.length"
+            v-if="badges?.open_tickets"
             class="absolute top-1 right-5 h-2 w-2 rounded-full bg-surface-red-7 ring-1 ring-surface-base"
           />
         </button>
@@ -210,6 +175,7 @@
 
     <!-- Mobile Scanner Modal -->
     <MobileScannerModal v-model="mobileScannerOpen" />
+    <SettingsDialog v-if="currentWorkspace?.can_manage" v-model="settingsOpen" :workspace="currentWorkspace.name" @saved="reloadWorkspaces" />
   </div>
 </template>
 
@@ -218,24 +184,23 @@ import { computed, h, inject, onBeforeUnmount, onMounted, provide, ref } from 'v
 import { useRoute, useRouter } from 'vue-router'
 import {
   Breadcrumbs,
-  Button,
   Dialog,
   Sidebar,
   SidebarCollapseToggle,
   SidebarHeader,
   SidebarItem,
-  SidebarLabel,
   call,
   createResource,
-  useTheme,
+  useColorScheme,
 } from 'frappe-ui'
 import Icon from './Icon.vue'
 import MobileScannerModal from './MobileScannerModal.vue'
 import ScanBox from './ScanBox.vue'
+import SettingsDialog from './SettingsDialog.vue'
 import { NAV } from '../router'
-import { bulkFirst, currentWorkspace, workspaces } from '../workspace'
+import { bulkFirst, currentWorkspace, loadWorkspaces, workspaces } from '../workspace'
 
-const { summary, chooseWorkspace } = inject('rental')
+const { badges, chooseWorkspace } = inject('rental')
 const route = useRoute()
 const router = useRouter()
 
@@ -245,6 +210,9 @@ const drawerOpen = ref(false)
 const mobileScannerOpen = ref(false)
 const aboutOpen = ref(false)
 const gettingStartedOpen = ref(false)
+const settingsOpen = ref(false)
+// A saved mode (Serial First / Bulk First) changes the screens, so read the workspaces again.
+const reloadWorkspaces = () => loadWorkspaces()
 const isMobile = ref(false)
 // Tablets start on the icon rail; the collapse toggle changes it after that.
 const collapsed = ref(window.innerWidth < 1100)
@@ -293,18 +261,19 @@ const crumbs = computed(() => {
 })
 
 function badge(item) {
-  if (item.name === 'maintenance') return summary.value?.tickets?.length || ''
+  if (item.name === 'maintenance') return badges.value?.open_tickets || ''
   return ''
 }
 
 // Theme is shared with Desk: start from the user's Desk theme and save changes back to it.
 const DESK_THEME = { light: 'Light', dark: 'Dark', system: 'Automatic' }
-const { currentTheme, setTheme } = useTheme()
-setTheme({ Light: 'light', Dark: 'dark', Automatic: 'system' }[window.desk_theme] || currentTheme.value)
+const { resolvedColorScheme: currentTheme, setColorScheme } = useColorScheme()
+const deskScheme = { Light: 'light', Dark: 'dark', Automatic: 'system' }[window.desk_theme]
+if (deskScheme) setColorScheme(deskScheme)
 const theme = computed({
   get: () => currentTheme.value,
   set: (value) => {
-    setTheme(value)
+    setColorScheme(value)
     call('frappe.core.doctype.user.user.switch_theme', { theme: DESK_THEME[value] })
   },
 })
@@ -353,8 +322,7 @@ const appMenu = computed(() => [
           ]
         : []),
       { label: 'Toggle Theme', icon: currentTheme.value === 'dark' ? 'lucide-sun' : 'lucide-moon', onClick: () => (theme.value = currentTheme.value === 'dark' ? 'light' : 'dark') },
-      // Placeholder until the app has settings of its own.
-      { label: 'Settings', icon: 'lucide-settings', disabled: true },
+      ...(currentWorkspace.value?.can_manage ? [{ label: 'Settings', icon: 'lucide-settings', onClick: () => (settingsOpen.value = true) }] : []),
     ],
   },
   {

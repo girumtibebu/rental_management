@@ -57,6 +57,12 @@ def paging(page=1, page_length=25):
     return (max(1, int(page or 1)) - 1) * length, length
 
 
+def count_rows(doctype, filters=None, or_filters=None):
+    """Matching rows the user may read, counted in SQL instead of loading every name."""
+    rows = frappe.get_list(doctype, filters=filters, or_filters=or_filters, fields=[{"COUNT": "name", "as": "total"}])
+    return rows[0].total if rows else 0
+
+
 def like(text):
     return f"%{(text or '').strip()}%"
 
