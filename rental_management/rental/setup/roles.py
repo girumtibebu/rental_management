@@ -1,8 +1,8 @@
-"""Rental roles for warehouse staff who work only in /rental, never in Desk.
+"""Rental roles for warehouse staff.
 
-Neither role has Desk access, so its users sign in straight to /rental. They get
-only the ERPNext permissions a rental movement needs, as Custom DocPerms, and none
-in Selling, Projects or Accounts.
+Both roles may use Desk, and land on /rental. They get only the ERPNext permissions
+stock work needs, as Custom DocPerms, and none in Selling, Projects or Accounts, so
+Desk shows them stock records and nothing else.
 """
 
 import frappe
@@ -32,7 +32,7 @@ def setup_roles():
     for role in ROLES:
         if not frappe.db.exists("Role", role):
             frappe.get_doc({"doctype": "Role", "role_name": role}).insert(ignore_permissions=True)
-        frappe.db.set_value("Role", role, {"desk_access": 0, "home_page": "/rental"})
+        frappe.db.set_value("Role", role, {"desk_access": 1, "home_page": "/rental"})
     for doctype, rights in ERPNEXT_RIGHTS.items():
         for role, ptypes in rights.items():
             if not frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0}):
