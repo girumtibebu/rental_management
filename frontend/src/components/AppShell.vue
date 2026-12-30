@@ -28,7 +28,7 @@
               v-for="item in navItems"
               :key="item.name"
               :label="item.label"
-              :to="item.path"
+              :route="item.path"
               :active="isActive(item)"
               @click="drawerOpen = false"
             >
