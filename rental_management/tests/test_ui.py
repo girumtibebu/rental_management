@@ -77,7 +77,7 @@ class TestRentalUI(IntegrationTestCase):
         with self.assertRaises(frappe.PermissionError):
             workspaces.resolve_workspace(default.name, user)
 
-    def test_warehouse_roles_see_only_stock_and_operators_need_a_listing(self):
+    def test_warehouse_permission_picks_the_operators_workspace(self):
         from rental_management.rental.setup.roles import MANAGER, OPERATOR
         from rental_management.rental.setup.workspace import create_workspace
 
@@ -89,16 +89,16 @@ class TestRentalUI(IntegrationTestCase):
             return email
 
         manager, operator = user_with(MANAGER), user_with(OPERATOR)
-        self.assertEqual(frappe.db.get_value("User", operator, "user_type"), "System User")
         default = get_settings()
         _item, serials = self.make_units(1)
         moved = movements.create_movement("CHECK_OUT", units=serials, to_location="Expo")
-        listed = frappe.get_doc(WORKSPACE, create_workspace(f"UI Ops {self.tag}", default.company, mode="Serial First"))
-        listed.append("users", {"user": operator})
-        listed.save()
+        own = frappe.get_doc(WORKSPACE, create_workspace(f"UI Ops {self.tag}", default.company, mode="Serial First"))
+        group = frappe.db.get_value("Warehouse", own.store_warehouse, "parent_warehouse")
+        frappe.get_doc({"doctype": "User Permission", "user": operator, "allow": "Warehouse", "for_value": group}).insert(ignore_permissions=True)
+        frappe.clear_cache(user=operator)
 
         self.assertIn(default.name, [row.name for row in workspaces.allowed_workspaces(manager)])
-        self.assertEqual([row.name for row in workspaces.allowed_workspaces(operator)], [listed.name])
+        self.assertEqual([row.name for row in workspaces.allowed_workspaces(operator)], [own.name])
         frappe.set_user(operator)
         self.addCleanup(frappe.set_user, "Administrator")
         self.assertNotIn(moved, frappe.get_list("Stock Entry", pluck="name", limit=500))

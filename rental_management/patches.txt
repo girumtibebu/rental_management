@@ -7,3 +7,4 @@
 rental_management.patches.v2_0_2.move_rental_data_to_item_master
 rental_management.patches.v3_0_2.item_request_section_status
 rental_management.patches.v3_2_0.set_rental_workspace
+rental_management.patches.v3_2_0.set_header_warehouses

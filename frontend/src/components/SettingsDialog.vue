@@ -19,9 +19,9 @@
         </div>
 
         <div>
-          <div class="mb-1 text-base-medium text-ink-gray-9">People and operators</div>
+          <div class="mb-1 text-base-medium text-ink-gray-9">Only these people</div>
           <p class="mb-2 text-p-sm text-ink-gray-6">
-            Rental Warehouse Operators open only the workspaces that list them. Other people allowed to see {{ form.company }} can open it while this list is empty; once it has names, only those people (and managers) can.
+            Anyone allowed to see {{ form.company }} (and, if they have Warehouse User Permissions, this workspace's store) can open it. List people here to narrow it further. Leave empty for everyone.
           </p>
           <div class="flex flex-wrap items-center gap-1.5">
             <Badge v-for="user in form.users" :key="user" :label="user" size="lg">

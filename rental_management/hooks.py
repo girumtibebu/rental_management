@@ -133,18 +133,6 @@ after_migrate = "rental_management.rental.setup.install.after_migrate"
 # -----------
 # Permissions evaluated in scripted ways
 
-permission_query_conditions = {
-    "Stock Entry": "rental_management.rental.permissions.stock_entry_conditions",
-    "Serial No": "rental_management.rental.permissions.serial_no_conditions",
-    "Serial and Batch Bundle": "rental_management.rental.permissions.bundle_conditions",
-    "Rental Item Maintenance": "rental_management.rental.permissions.maintenance_conditions",
-    "Rental Damage Report": "rental_management.rental.permissions.damage_report_conditions",
-}
-has_permission = {
-    doctype: "rental_management.rental.permissions.has_permission"
-    for doctype in ("Stock Entry", "Serial No", "Serial and Batch Bundle", "Rental Item Maintenance", "Rental Damage Report")
-}
-
 # permission_query_conditions = {
 # 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
 # }

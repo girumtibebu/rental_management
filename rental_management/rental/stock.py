@@ -256,6 +256,8 @@ def post_movement(
     if not rows:
         frappe.throw(_("Add at least one unit or bulk item"))
     purpose = get_purpose(movement_type, from_main_store=bool(bulk) and not serials and bool(get_settings().get("main_store_warehouse")))
+    # Header warehouses let ERPNext's Warehouse User Permissions filter rental movements in lists.
+    sources, targets = ({row.get(f) for row in rows} for f in ("s_warehouse", "t_warehouse"))
     stock_entry = frappe.get_doc(
         {
             "doctype": "Stock Entry",
@@ -269,6 +271,8 @@ def post_movement(
             "rental_received_by": received_by,
             "rental_item_request": item_request,
             "remarks": remarks,
+            "from_warehouse": sources.pop() if len(sources) == 1 else None,
+            "to_warehouse": targets.pop() if len(targets) == 1 else None,
             "items": rows,
         }
     )
