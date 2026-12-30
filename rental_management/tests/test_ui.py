@@ -77,6 +77,37 @@ class TestRentalUI(IntegrationTestCase):
         with self.assertRaises(frappe.PermissionError):
             workspaces.resolve_workspace(default.name, user)
 
+    def test_warehouse_roles_have_no_desk_and_operators_need_a_listing(self):
+        from rental_management.rental.setup.roles import MANAGER, OPERATOR
+        from rental_management.rental.setup.workspace import create_workspace
+
+        def user_with(role):
+            email = f"rental.{role.split()[-1]}-{self.tag}@example.com".lower()
+            frappe.get_doc({"doctype": "User", "email": email, "first_name": role, "send_welcome_email": 0, "roles": [{"role": role}]}).insert(
+                ignore_permissions=True
+            )
+            return email
+
+        manager, operator = user_with(MANAGER), user_with(OPERATOR)
+        self.assertEqual(frappe.db.get_value("User", operator, "user_type"), "Website User")
+        default = get_settings()
+        _item, serials = self.make_units(1)
+        moved = movements.create_movement("CHECK_OUT", units=serials, to_location="Expo")
+        listed = frappe.get_doc(WORKSPACE, create_workspace(f"UI Ops {self.tag}", default.company, mode="Serial First"))
+        listed.append("users", {"user": operator})
+        listed.save()
+
+        self.assertIn(default.name, [row.name for row in workspaces.allowed_workspaces(manager)])
+        self.assertEqual([row.name for row in workspaces.allowed_workspaces(operator)], [listed.name])
+        frappe.set_user(operator)
+        self.addCleanup(frappe.set_user, "Administrator")
+        self.assertNotIn(moved, frappe.get_list("Stock Entry", pluck="name", limit=500))
+        self.assertNotIn(serials[0], frappe.get_list("Serial No", pluck="name", limit=500))
+        with self.assertRaises(frappe.PermissionError):
+            frappe.get_list("Sales Order")
+        frappe.set_user(manager)
+        self.assertIn(moved, frappe.get_list("Stock Entry", pluck="name", limit=500))
+
     def test_lists_and_scans_stay_in_their_workspace(self):
         from rental_management.rental.setup.workspace import create_workspace
 

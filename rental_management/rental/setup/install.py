@@ -1,6 +1,7 @@
 import frappe
 
 from rental_management.rental.setup.custom_fields import setup_custom_fields
+from rental_management.rental.setup.roles import setup_roles
 from rental_management.rental.stock import WAREHOUSE_FIELDS, WORKSPACE
 
 APP = "rental_management"
@@ -30,6 +31,7 @@ def setup():
     # rental units are serial numbers, which ERPNext only accepts with this switched on
     frappe.db.set_single_value("Stock Settings", "enable_serial_and_batch_no_for_item", 1)
     setup_desktop_icon()
+    setup_roles()
 
 
 def setup_item_group():

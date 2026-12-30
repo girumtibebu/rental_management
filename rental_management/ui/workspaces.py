@@ -3,10 +3,11 @@
 import frappe
 from frappe import _
 
+from rental_management.rental.setup.roles import MANAGER, OPERATOR
 from rental_management.rental.stock import WORKSPACE
 
-# System Managers may open a workspace whose user list leaves them out, but never one of a company they can't see.
-LIST_BYPASS_ROLES = {"System Manager"}
+# These roles open every workspace of the companies they may see, whatever its user list says.
+LIST_BYPASS_ROLES = {"System Manager", MANAGER}
 FIELDS = ["name", "company", "mode", "hold_days", "is_default", "item_group", "cost_center"]
 
 
@@ -25,13 +26,16 @@ def allowed_workspaces(user=None):
     """Enabled workspaces this user may work in, their default company's first.
 
     A user opens a workspace when they may see its company. A workspace that lists
-    users narrows that further to those users.
+    users narrows that further to those users. A Rental Warehouse Operator must be
+    listed: an empty list does not open a workspace to operators.
     """
     user = user or frappe.session.user
     rows = frappe.get_all(WORKSPACE, filters={"enabled": 1}, fields=FIELDS, order_by="is_default desc, name asc")
     if user != "Administrator":
         companies = allowed_companies(user)
-        skip_lists = bool(LIST_BYPASS_ROLES & set(frappe.get_roles(user)))
+        roles = set(frappe.get_roles(user))
+        skip_lists = bool(LIST_BYPASS_ROLES & roles)
+        listed_only = OPERATOR in roles and not skip_lists
         members = {}
         for link in frappe.get_all("Rental Workspace User", filters={"parenttype": WORKSPACE}, fields=["parent", "user"]):
             members.setdefault(link.parent, set()).add(link.user)
@@ -39,7 +43,7 @@ def allowed_workspaces(user=None):
             row
             for row in rows
             if (companies is None or row.company in companies)
-            and (skip_lists or row.name not in members or user in members[row.name])
+            and (skip_lists or user in members.get(row.name, ()) or (row.name not in members and not listed_only))
         ]
     # The company the user works in (the company switcher sets it) comes first, so they land there.
     default_company = frappe.defaults.get_user_default("Company", user)
